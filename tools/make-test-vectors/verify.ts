@@ -14,6 +14,7 @@ import { lcgBytes } from './random'
 import { fromBase64, fromHex, toHex, utf8 } from '../../src/crypto/bytes'
 import { wordsToEntropy } from '../../src/crypto/bip39'
 import { decryptBytes, importMasterKey, type FileKind } from '../../src/crypto/container'
+import { parseEntry, parseIndex } from '../../src/model/entry'
 import { passkeyWrappers, unwrapWithPasskey } from '../../src/crypto/passkey'
 import {
   argon2Kek,
@@ -146,6 +147,28 @@ export async function main(dir: string) {
         : c.plaintextHex !== undefined
           ? fromHex(c.plaintextHex)
           : lcgBytes(c.plaintextLcg!.size, c.plaintextLcg!.seed)
+    if (c.kind === 'entry' || c.kind === 'index') {
+      // Milestone 2: entries and indexes written on iOS must pass the app's own parsers, and
+      // fields iOS doesn't know must survive.
+      const json = JSON.parse(new TextDecoder().decode(plain))
+      try {
+        if (c.kind === 'entry') {
+          const entry = parseEntry(json, c.id)
+          check(`${c.name}: parseEntry accepts it`, entry.id === c.id)
+          if ('futureEntryField' in json) {
+            check(`${c.name}: unknown fields kept`, 'futureEntryField' in entry && !!entry.location)
+          }
+        } else {
+          const index = parseIndex(json)
+          check(
+            `${c.name}: parseIndex accepts it (${index.entries.length} entries)`,
+            index.entries.length === json.entries.length,
+          )
+        }
+      } catch (e) {
+        check(`${c.name}: web parser`, false, (e as Error).message)
+      }
+    }
     check(
       `${c.name}: plaintext matches (${expected.length} bytes)`,
       toHex(plain) === toHex(expected),
