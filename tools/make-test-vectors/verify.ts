@@ -7,9 +7,12 @@
 //   tampered    containers iOS damaged on purpose; the web reader must reject each one
 //   argon2id    KEKs iOS derived; the web derivation must agree
 //   bip39       recovery words iOS encoded; the web decoder must return the same entropy
+//   recovery    a whole vault folder written by iOS: the recovery tool's own code (recovery.html
+//               bundles src/recovery/core.ts) must decrypt it to the expected Markdown and files
 // Exits with status 1 if any check fails.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { collect, decryptAll, unlock } from '../../src/recovery/core'
 import { lcgBytes } from './random'
 import { fromBase64, fromHex, toHex, utf8 } from '../../src/crypto/bytes'
 import { wordsToEntropy } from '../../src/crypto/bip39'
@@ -58,6 +61,12 @@ interface IosOutput {
     expect: string
   }[]
   argon2id: { passphrase: string; salt: string; params: Argon2Params; kekHex: string }[]
+  recovery?: {
+    folder: string
+    passphrase: string
+    recoveryWords: string[]
+    outputs: { path: string; utf8?: string; lcg?: { seed: number; size: number } }[]
+  }
   bip39: { entropyHex: string; words: string[] }[]
 }
 
@@ -230,6 +239,39 @@ export async function main(dir: string) {
     )
     if (entropy)
       check(`${b.words.slice(0, 2).join(' ')}…: same entropy`, toHex(entropy) === b.entropyHex)
+  }
+
+  if (out.recovery) {
+    console.log('a vault written by iOS, through the recovery tool')
+    const r = out.recovery
+    const base = join(dir, r.folder)
+    const walk = (d: string, prefix = ''): string[] =>
+      readdirSync(d).flatMap((n) =>
+        statSync(join(d, n)).isDirectory() ? walk(join(d, n), `${prefix}${n}/`) : [`${prefix}${n}`],
+      )
+    const files = walk(base).map((p) => ({ path: `VaultDiary/${p}`, blob: new Blob([readFileSync(join(base, p))]) }))
+    const collected = await collect(files)
+    check('recovery: vault.json found', collected.vaults.length === 1, `${collected.vaults.length}`)
+    for (const [label, secret] of [
+      ['passphrase', { passphrase: r.passphrase }],
+      ['recovery words', { words: r.recoveryWords.join(' ') }],
+    ] as const) {
+      const mk = await attempt(`recovery: unlocks with the ${label}`, () => unlock(collected, secret))
+      if (!mk) continue
+      const result = await decryptAll(mk, collected)
+      check(`recovery (${label}): no problems`, result.problems.length === 0, result.problems.join('; '))
+      check(
+        `recovery (${label}): ${r.outputs.length} files out`,
+        result.outputs.length === r.outputs.length,
+        result.outputs.map((o) => o.path).join(', '),
+      )
+      for (const want of r.outputs) {
+        const got = result.outputs.find((o) => o.path === want.path)
+        const bytes = got ? new Uint8Array(await got.blob.arrayBuffer()) : null
+        const expected = want.utf8 !== undefined ? utf8(want.utf8) : lcgBytes(want.lcg!.size, want.lcg!.seed)
+        check(`recovery (${label}): ${want.path} byte-identical`, !!bytes && toHex(bytes) === toHex(expected))
+      }
+    }
   }
 
   console.log(`\n${passes} passed, ${failures} failed`)
