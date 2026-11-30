@@ -15,6 +15,8 @@ import { fromBase64, fromHex, toHex, utf8 } from '../../src/crypto/bytes'
 import { wordsToEntropy } from '../../src/crypto/bip39'
 import { decryptBytes, importMasterKey, type FileKind } from '../../src/crypto/container'
 import { parseEntry, parseIndex } from '../../src/model/entry'
+import { parseLocation } from '../../src/model/location'
+import { defaultSettings, liveTemplates, mergeSettings, parseSettings } from '../../src/model/settings'
 import { passkeyWrappers, unwrapWithPasskey } from '../../src/crypto/passkey'
 import {
   argon2Kek,
@@ -147,6 +149,21 @@ export async function main(dir: string) {
         : c.plaintextHex !== undefined
           ? fromHex(c.plaintextHex)
           : lcgBytes(c.plaintextLcg!.size, c.plaintextLcg!.seed)
+    if (c.kind === 'settings' && c.name === 'ios-written-settings') {
+      // Milestone 5: settings.vds written on iOS parses unchanged and merges with the web's.
+      const json = JSON.parse(new TextDecoder().decode(plain))
+      try {
+        const settings = parseSettings(json)
+        check(`${c.name}: parseSettings leaves it unchanged`, JSON.stringify(settings) === JSON.stringify(json))
+        const merged = mergeSettings(defaultSettings(), settings)
+        check(
+          `${c.name}: merges (${liveTemplates(merged).length} live templates, ${merged.places.length} places)`,
+          liveTemplates(merged).length === 1 && merged.places.length === 1 && merged.showPrompts.value === false,
+        )
+      } catch (e) {
+        check(`${c.name}: web parser`, false, (e as Error).message)
+      }
+    }
     if (c.kind === 'entry' || c.kind === 'index') {
       // Milestone 2: entries and indexes written on iOS must pass the app's own parsers, and
       // fields iOS doesn't know must survive.
@@ -157,6 +174,16 @@ export async function main(dir: string) {
           check(`${c.name}: parseEntry accepts it`, entry.id === c.id)
           if ('futureEntryField' in json) {
             check(`${c.name}: unknown fields kept`, 'futureEntryField' in entry && !!entry.location)
+          }
+          if (c.name.startsWith('ios-located-entry')) {
+            // Milestone 5: locations written on iOS are exactly what parseLocation produces.
+            const location = parseLocation(json.location)
+            check(`${c.name}: parseLocation accepts it`, location !== null)
+            check(
+              `${c.name}: location already in the web's normal form`,
+              JSON.stringify(location) === JSON.stringify(json.location),
+              JSON.stringify(json.location),
+            )
           }
         } else {
           const index = parseIndex(json)
