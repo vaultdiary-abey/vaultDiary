@@ -167,7 +167,7 @@ assert(true, 'passkey still unlocks after the passphrase change')
 
 console.log('Export can be confirmed with the passkey (Phase 3)')
 await page.getByRole('link', { name: 'Today' }).click()
-await page.getByRole('link', { name: '+ New entry' }).click()
+await page.getByRole('link', { name: 'New entry', exact: true }).click()
 await page.getByLabel('Entry text').fill('Something to export')
 await page.waitForTimeout(1200)
 await page.getByRole('button', { name: 'Done' }).click()

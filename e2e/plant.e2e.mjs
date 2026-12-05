@@ -91,7 +91,7 @@ async function widths() {
       .querySelector('.vine-row[data-vine-id] .vine-cell')
       .getBoundingClientRect()
     const card = document.querySelector('.vine-row .entry-card').getBoundingClientRect()
-    const page = document.querySelector('.page').getBoundingClientRect()
+    const page = document.querySelector('.timeline').getBoundingClientRect()
     return {
       cell: cell.width,
       cellRight: cell.right,
@@ -113,8 +113,13 @@ await page.screenshot({ path: `${SHOTS}/plant-375.png` })
 await page.setViewportSize({ width: 1280, height: 900 })
 await page.waitForTimeout(300)
 const laptop = await widths()
-assert(laptop.cell <= 56, `plant column at 1,280 px is ${laptop.cell} px (≤ 56)`)
-assert(Math.abs(laptop.card - laptop.page) < 1, 'on a wide screen cards keep their full width')
+// Desktop: the list is its own pane beside the open entry; the column stays narrow there.
+assert(laptop.cell <= 40, `plant column in the 1,280 px list pane is ${laptop.cell} px (≤ 40)`)
+assert(laptop.cellRight <= laptop.cardLeft + 0.5, 'the column never overlaps the cards (desktop)')
+assert(
+  laptop.card >= laptop.page - 30,
+  `cards keep almost the full list width (${laptop.card} of ${laptop.page})`,
+)
 await page.screenshot({ path: `${SHOTS}/plant-1280.png` })
 await page.setViewportSize({ width: 375, height: 812 })
 
@@ -150,8 +155,8 @@ await page.getByRole('link', { name: 'Timeline' }).click()
 await page.locator('.entry-card').first().waitFor()
 assert(!(await page.locator('.vine-list, .plant-sentence').count()), 'no plant and no sentence')
 assert(
-  (await page.locator('section.timeline-day .entry-list .entry-card').count()) === 4,
-  'the old Timeline layout',
+  (await page.locator('.entry-list .plain-group .entry-card').count()) === 4,
+  'the plain Timeline layout',
 )
 await page.getByRole('link', { name: 'Settings' }).click()
 await page.getByLabel('Timeline plant').check()

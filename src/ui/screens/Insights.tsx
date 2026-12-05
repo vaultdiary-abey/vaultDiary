@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { today } from '../../lib/dates'
 import { moodStats, streaks, yearGrid, yearsWithEntries, dayOfYearLabel } from '../../model/stats'
 import { tagCounts } from '../../model/tags'
-import { Card, ErrorNote } from '../components'
+import { Card, ErrorNote, Segmented } from '../components'
 import { useController } from '../controllerContext'
 import { itemData } from '../itemData'
 import { href, navigate } from '../router'
@@ -204,6 +204,14 @@ export function Insights({ year: requested }: { year: number | null }) {
 
   return (
     <div className="page insights">
+      <Segmented
+        label="Calendar or insights"
+        value="insights"
+        options={[
+          { value: 'calendar', label: 'Calendar', href: href({ name: 'calendar', month: null }) },
+          { value: 'insights', label: 'Insights', href: href({ name: 'insights', year: null }) },
+        ]}
+      />
       <h1>Insights</h1>
       <div className="stat-tiles">
         <div className="stat-tile">

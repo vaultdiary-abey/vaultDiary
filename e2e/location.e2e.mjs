@@ -165,7 +165,7 @@ assert(
   'search matches the country of the location',
 )
 await page.getByRole('searchbox', { name: 'Search entries' }).fill('')
-await page.getByRole('link', { name: '📍 Places' }).click()
+await page.getByRole('link', { name: 'Places' }).click()
 await page.getByRole('heading', { name: 'Places' }).waitFor()
 const homeRow = page.locator('.place-counts a', { hasText: 'Home' })
 assert((await homeRow.innerText()).includes('2 entries'), 'Places lists Home with 2 entries')
@@ -280,6 +280,8 @@ await page2.goto(`${URL}#/new`)
 await page2.getByLabel('Title').waitFor()
 await page2.waitForTimeout(800)
 assert(!(await page2.locator('.loc-ask').count()), "after a denial it doesn't ask again")
+// The phone editor is full screen (no tab bar): leave it with Done.
+await page2.getByRole('button', { name: 'Done' }).click()
 await page2.getByRole('link', { name: 'Settings' }).click()
 const off = page2.getByTestId('location-off')
 await off.waitFor()

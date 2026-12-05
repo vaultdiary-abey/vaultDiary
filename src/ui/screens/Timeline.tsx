@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { formatDay } from '../../lib/dates'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { ListItem } from '../../core/session'
+import { parseDate } from '../../lib/dates'
 import type { MediaKind } from '../../media/kind'
 import { MOODS, type Mood } from '../../model/entry'
 import { hasTag, tagCounts } from '../../model/tags'
@@ -17,6 +18,9 @@ import { EntryCard } from '../EntryCard'
 import { itemData } from '../itemData'
 import { href } from '../router'
 import { VineList, type VineItem } from '../plant/Vine'
+import { Chip, EmptyState, PageBar } from '../components'
+import { Icon } from '../icons'
+import { setListOrder, takeSearchRequest } from '../shortcuts'
 import { getTimelinePlant } from '../../core/prefs'
 import { plantSentence } from '../../plant/plan'
 
@@ -82,7 +86,7 @@ function FilterPanel({
               onClick={() => set({ tags: filters.tags.filter((x) => x !== t) })}
               aria-label={`Remove tag filter ${t}`}
             >
-              #{t} ✕
+              #{t} <Icon name="close" size={13} />
             </button>
           ))}
           {freeTags.length > 0 && (
@@ -149,7 +153,44 @@ function FilterPanel({
   )
 }
 
-export function Timeline({ tag, place = null }: { tag: string | null; place?: string | null }) {
+function monthLabel(date: string): string {
+  return parseDate(date).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+}
+
+/** Loads the next page when the end of the list comes near (the button stays for keyboards). */
+function MoreButton({ onMore, label }: { onMore: () => void; label: string }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const more = useRef(onMore)
+  useEffect(() => {
+    more.current = onMore
+  })
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((e) => e[0].isIntersecting && more.current(), {
+      root: el.closest('[data-scroll-root]'),
+      rootMargin: '600px 0px',
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <button ref={ref} className="ghost small more-btn" onClick={onMore}>
+      {label}
+    </button>
+  )
+}
+
+export function Timeline({
+  tag,
+  place = null,
+  selected = null,
+}: {
+  tag: string | null
+  place?: string | null
+  /** The entry open beside the list (desktop two-pane). */
+  selected?: string | null
+}) {
   const c = useController()
   const linked = !!(tag || place)
   const [limit, setLimit] = useState(PAGE)
@@ -158,9 +199,20 @@ export function Timeline({ tag, place = null }: { tag: string | null; place?: st
     linked ? { ...NO_FILTERS, tags: tag ? [tag] : [], place } : remembered.filters,
   )
   const [open, setOpen] = useState(linked ? false : remembered.open)
+  const searchRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     remembered = { query, filters, open }
   }, [query, filters, open])
+
+  // "/" focuses the search field, whether the Timeline was already open or not.
+  useEffect(() => {
+    const focus = () => {
+      if (takeSearchRequest()) searchRef.current?.focus()
+    }
+    focus()
+    window.addEventListener('vd:search', focus)
+    return () => window.removeEventListener('vd:search', focus)
+  }, [])
 
   const all = c.session?.list() ?? []
   const searching = query.trim().length > 0
@@ -174,11 +226,19 @@ export function Timeline({ tag, place = null }: { tag: string | null; place?: st
     ? (placeCounts(all).find((p) => p.key === filters.place)?.label ?? filters.place)
     : null
 
-  const allTags = tagCounts(all.map((i) => (i.kind === 'entry' ? i.entry : i.summary))).map(
-    (t) => t.tag,
-  )
+  const allTags = open
+    ? tagCounts(all.map((i) => (i.kind === 'entry' ? i.entry : i.summary))).map((t) => t.tag)
+    : []
+
+  // Stable inputs for the vine: its plan depends only on which entries there are. Without
+  // this, every render (e.g. loading 50 more rows) re-planned all entries and redrew every row.
+  const idOf = (i: ListItem) => (i.kind === 'entry' ? i.entry.id : i.summary.id)
+  const allKey = all.map(idOf).join()
+  const allIdsOldestFirst = useMemo(() => (allKey ? allKey.split(',').reverse() : []), [allKey])
+  const datesKey = all.map((i) => (i.kind === 'entry' ? i.entry.date : i.summary.date)).join()
 
   let results: { item: Searchable; terms: string[] }[] | null = null
+  let resultKey = ''
   if (searching || filtering) {
     const byId = new Map(all.map((i) => [itemData(i).id, i]))
     const base = searching
@@ -187,140 +247,215 @@ export function Timeline({ tag, place = null }: { tag: string | null; place?: st
           .filter((r): r is { item: Searchable; terms: string[] } => !!r.item)
       : all.map((item) => ({ item, terms: [] as string[] }))
     results = base.filter((r) => matchesFilters(r.item, filters))
+    resultKey = results.map((r) => idOf(r.item)).join()
   }
+  const resultIdsOldestFirst = useMemo(
+    () => (resultKey ? resultKey.split(',').reverse() : []),
+    [resultKey],
+  )
 
   const shown = all.slice(0, limit)
-  const groups: { date: string; items: typeof shown }[] = []
-  for (const item of shown) {
-    const date = itemData(item).date
-    const last = groups[groups.length - 1]
-    if (last && last.date === date) last.items.push(item)
-    else groups.push({ date, items: [item] })
-  }
   const pendingCount = c.session?.summaries.size ?? 0
   const [plant] = useState(getTimelinePlant)
   const nFilters = activeFilterCount(filters)
 
-  return (
-    <div className="page">
-      <h1>Timeline</h1>
-      <div className="search-bar">
-        <input
-          type="search"
-          placeholder="Search titles, text, tags, places, files"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search entries"
-          enterKeyHint="search"
+  const visibleIds = (results ? results.slice(0, limit).map((r) => r.item) : shown).map(
+    (i) => itemData(i).id,
+  )
+  const orderKey = visibleIds.join()
+  useEffect(() => {
+    setListOrder(orderKey ? orderKey.split(',') : [])
+  }, [orderKey])
+
+  // Browse mode: month groups (sticky header), days joined into one card.
+  const browse: VineItem[] = shown.map((item, i) => {
+    const d = itemData(item)
+    const prev = i > 0 ? itemData(shown[i - 1]) : null
+    const next = i + 1 < shown.length ? itemData(shown[i + 1]) : null
+    const dayFirst = !prev || prev.date !== d.date
+    const dayLast = !next || next.date !== d.date
+    const newMonth = !prev || prev.date.slice(0, 7) !== d.date.slice(0, 7)
+    return {
+      id: d.id,
+      createdAt: d.createdAt,
+      header: newMonth ? <h2 className="month-head">{monthLabel(d.date)}</h2> : undefined,
+      className: dayLast ? 'row-gap' : undefined,
+      content: (
+        <EntryCard
+          item={item}
+          date={dayFirst ? 'block' : 'blank'}
+          dayFirst={dayFirst}
+          dayLast={dayLast}
+          selected={d.id === selected}
         />
+      ),
+    }
+  })
+
+  const found: VineItem[] = (results ?? []).slice(0, limit).map(({ item, terms }) => {
+    const body = item.kind === 'entry' ? plainText(item.entry.body) : item.summary.excerpt
+    return {
+      id: itemData(item).id,
+      createdAt: itemData(item).createdAt,
+      className: 'row-gap',
+      content: (
+        <EntryCard
+          item={item}
+          date="full"
+          selected={itemData(item).id === selected}
+          snippet={searching ? snippet(body, terms, 90) : null}
+        />
+      ),
+    }
+  })
+
+  const renderList = (items: VineItem[], allIds: string[]) =>
+    plant ? (
+      <VineList items={items} allIdsOldestFirst={allIds} />
+    ) : (
+      <div className="entry-list">
+        {(() => {
+          const out: ReactNode[] = []
+          let group: ReactNode[] = []
+          let head: ReactNode = null
+          let key = ''
+          const flush = () => {
+            if (group.length)
+              out.push(
+                <section key={key} className="vine-group plain-group">
+                  {head && <div className="group-head">{head}</div>}
+                  {group}
+                </section>,
+              )
+          }
+          for (const it of items) {
+            if (it.header || !group.length) {
+              flush()
+              group = []
+              head = it.header ?? null
+              key = it.id
+            }
+            group.push(
+              <div key={it.id} className={`plain-row ${it.className ?? ''}`}>
+                {it.content}
+              </div>,
+            )
+          }
+          flush()
+          return out
+        })()}
+      </div>
+    )
+
+  const plantLine = useMemo(
+    () => (plant ? plantSentence(datesKey ? datesKey.split(',') : []) : null),
+    [plant, datesKey],
+  )
+
+  return (
+    <div className="timeline">
+      <PageBar
+        title="Timeline"
+        sub={
+          plantLine && (
+            <span className="plant-sentence" data-testid="plant-sentence">
+              {plantLine}
+            </span>
+          )
+        }
+      />
+      <div className="tl-tools">
+        <label className="search-field">
+          <Icon name="search" size={18} />
+          <input
+            ref={searchRef}
+            type="search"
+            placeholder="Search entries"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && query && (e.stopPropagation(), setQuery(''))}
+            aria-label="Search entries"
+            aria-keyshortcuts="/"
+            enterKeyHint="search"
+          />
+        </label>
         <button
-          className={`ghost ${nFilters ? 'has-filters' : ''}`}
+          className={`ghost icon-text ${nFilters ? 'has-filters' : ''}`}
           onClick={() => setOpen(!open)}
           aria-expanded={open}
+          data-tip="Filter by date, tag, mood, attachments"
+          data-tip-end=""
         >
-          Filters{nFilters ? ` (${nFilters})` : ''}
+          <Icon name="filter" size={18} />
+          <span>Filters{nFilters ? ` (${nFilters})` : ''}</span>
         </button>
       </div>
-      <div className="timeline-links">
-        <a className="chip" href={href({ name: 'places' })}>
-          📍 Places
-        </a>
+      <div className="tl-chips chips">
+        <Chip icon="pin" href={href({ name: 'places' })}>
+          Places
+        </Chip>
         {placeLabel && (
-          <button
-            className="chip selected"
+          <Chip
+            icon="pin"
+            selected
             onClick={() => setFilters({ ...filters, place: null })}
-            aria-label={`Remove place filter ${placeLabel}`}
+            label={`Remove place filter ${placeLabel}`}
           >
-            📍 {placeLabel} ✕
-          </button>
+            {placeLabel} <Icon name="close" size={13} />
+          </Chip>
         )}
       </div>
       {open && <FilterPanel filters={filters} onChange={setFilters} allTags={allTags} />}
-      {plant && (
-        <p className="muted small plant-sentence" data-testid="plant-sentence">
-          {plantSentence(all.map((i) => itemData(i).date))}
-        </p>
-      )}
 
       {results ? (
-        <section aria-live="polite">
+        <section aria-live="polite" aria-label="Search results" className="tl-results">
           {searching && !index ? (
-            <p className="muted">Preparing search…</p>
+            <p className="muted small tl-count">Preparing search…</p>
           ) : (
-            <p className="muted small">
+            <p className="muted small tl-count">
               {results.length} {results.length === 1 ? 'entry' : 'entries'}
               {pendingCount > 0 &&
                 ` · ${pendingCount} still downloading (searched by title and summary only)`}
             </p>
           )}
-          {(() => {
-            const cards = results.slice(0, limit).map(({ item, terms }) => {
-              const body = item.kind === 'entry' ? plainText(item.entry.body) : item.summary.excerpt
-              return {
-                id: itemData(item).id,
-                createdAt: itemData(item).createdAt,
-                content: (
-                  <EntryCard
-                    key={itemData(item).id}
-                    item={item}
-                    showDate
-                    snippet={searching ? snippet(body, terms) : null}
-                  />
-                ),
-              }
-            })
-            return plant ? (
-              <VineList
-                items={cards}
-                allIdsOldestFirst={results.map((r) => itemData(r.item).id).reverse()}
-              />
-            ) : (
-              <div className="entry-list">{cards.map((x) => x.content)}</div>
-            )
-          })()}
+          {results.length === 0 && (!searching || index) ? (
+            <EmptyState icon="search" title="No entries match">
+              Try fewer words or clear a filter.
+            </EmptyState>
+          ) : (
+            renderList(found, resultIdsOldestFirst)
+          )}
           {results.length > limit && (
-            <button className="ghost" onClick={() => setLimit(limit + PAGE)}>
-              Show more
-            </button>
+            <MoreButton label="Show more" onMore={() => setLimit(limit + PAGE)} />
           )}
         </section>
       ) : (
         <>
-          {all.length === 0 && <p className="empty">No entries yet.</p>}
-          {plant ? (
-            <VineList
-              items={shown.map((item, i): VineItem => {
-                const d = itemData(item)
-                const first = i === 0 || itemData(shown[i - 1]).date !== d.date
-                return {
-                  id: d.id,
-                  createdAt: d.createdAt,
-                  content: (
-                    <>
-                      {first && <h2 className="timeline-date">{formatDay(d.date)}</h2>}
-                      <EntryCard item={item} />
-                    </>
-                  ),
+          {all.length === 0 ? (
+            <>
+              <EmptyState
+                icon="timeline"
+                title="No entries yet"
+                action={
+                  !c.readOnly && (
+                    <a
+                      className="primary small button-like"
+                      href={href({ name: 'new', date: null })}
+                    >
+                      Write the first one
+                    </a>
+                  )
                 }
-              })}
-              allIdsOldestFirst={all.map((i) => itemData(i).id).reverse()}
-            />
+              >
+                Everything you write shows up here, newest first.
+              </EmptyState>
+              {plant && <VineList items={[]} allIdsOldestFirst={[]} />}
+            </>
           ) : (
-            groups.map((g) => (
-              <section key={g.date} className="timeline-day">
-                <h2 className="timeline-date">{formatDay(g.date)}</h2>
-                <div className="entry-list">
-                  {g.items.map((item) => (
-                    <EntryCard key={itemData(item).id} item={item} />
-                  ))}
-                </div>
-              </section>
-            ))
+            renderList(browse, allIdsOldestFirst)
           )}
           {all.length > limit && (
-            <button className="ghost" onClick={() => setLimit(limit + PAGE)}>
-              Show older entries
-            </button>
+            <MoreButton label="Show older entries" onMore={() => setLimit(limit + PAGE)} />
           )}
         </>
       )}

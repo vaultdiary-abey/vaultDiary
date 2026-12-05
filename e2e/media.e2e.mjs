@@ -172,7 +172,7 @@ await setupVault(page)
 const media = await browserMedia(page)
 
 console.log('Viewers')
-await page.getByRole('link', { name: '+ New entry' }).click()
+await page.getByRole('link', { name: 'New entry', exact: true }).click()
 await page.getByLabel('Title').fill('Media entry')
 await page.locator('input[type=file][multiple]').setInputFiles([
   { name: 'square.png', mimeType: 'image/png', buffer: Buffer.from(media.png, 'base64') },
@@ -252,7 +252,7 @@ async function record(button, seconds) {
   return status
 }
 
-let status = await record('🎙 Voice note', 2.2)
+let status = await record('Voice note', 2.2)
 assert(/0:0[2-3] \/ 60:00 · \d/.test(status), `live timer and size while recording ("${status}")`)
 await page.locator('.recorder audio').waitFor()
 await page.getByRole('button', { name: 'Keep' }).click()
@@ -261,7 +261,7 @@ let names = await attachmentNames()
 const voice = names.find((n) => n.startsWith('Voice note '))
 assert(voice && /\.(webm|m4a|ogg)$/.test(voice), `voice note kept as an attachment (${voice})`)
 
-status = await record('🎥 Video', 1.5)
+status = await record('Video', 1.5)
 await page.getByRole('button', { name: 'Re-take' }).click()
 await page.getByRole('button', { name: '● Record' }).click()
 await page.waitForTimeout(2000)
@@ -277,7 +277,7 @@ assert(
   `re-take keeps one video (${videos})`,
 )
 
-await page.getByRole('button', { name: '📷 Photo' }).click()
+await page.getByRole('button', { name: 'Photo', exact: true }).click()
 await page.getByRole('button', { name: 'Take photo' }).click()
 await page.locator('.recorder img').waitFor()
 await page.getByRole('button', { name: 'Keep' }).click()
@@ -334,8 +334,8 @@ await page.locator('.entry-card .thumb-img img').first().waitFor()
 assert(true, 'thumbnails show on the timeline')
 await page.screenshot({ path: `${SHOTS}/m7-timeline.png` })
 await page.getByRole('link', { name: 'Today' }).click()
-await page.getByRole('link', { name: '+ New entry' }).click()
-await page.getByRole('button', { name: '🎥 Video' }).click()
+await page.getByRole('link', { name: 'New entry', exact: true }).click()
+await page.getByRole('button', { name: 'Video', exact: true }).click()
 await page.getByRole('button', { name: '● Record' }).click()
 await page.waitForTimeout(3500)
 await page.reload() // the tab is gone mid-recording

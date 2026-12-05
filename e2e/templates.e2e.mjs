@@ -45,7 +45,7 @@ await page.getByRole('button', { name: 'Create vault' }).click()
 await page.getByRole('heading', { name: 'Today' }).waitFor()
 
 console.log('Default title')
-await page.getByRole('link', { name: '+ New entry' }).click()
+await page.getByRole('link', { name: 'New entry', exact: true }).click()
 const placeholder = await page.getByLabel('Title').getAttribute('placeholder')
 assert(/ · Entry 1$/.test(placeholder), `title field suggests "${placeholder}"`)
 await page.getByLabel('Entry text').fill('No title typed here')
@@ -54,7 +54,7 @@ await page.getByRole('button', { name: 'Done' }).click()
 await page.getByRole('heading', { name: placeholder }).waitFor()
 assert(true, 'saved with the date and entry number as its title')
 await page.getByRole('link', { name: 'Today' }).click()
-await page.getByRole('link', { name: '+ New entry' }).click()
+await page.getByRole('link', { name: 'New entry', exact: true }).click()
 assert(
   /· Entry 2$/.test(await page.getByLabel('Title').getAttribute('placeholder')),
   'the second entry of the day is "Entry 2"',
@@ -99,10 +99,7 @@ assert(
   (await page.getByLabel('Entry text').inputValue()).startsWith('## Three good things'),
   'new entry starts from the template text',
 )
-assert(
-  await page.locator('.tag-editor .chip', { hasText: '#gratitude' }).isVisible(),
-  'with its tags',
-)
+assert(await page.getByRole('button', { name: /^Tags: .*#gratitude/ }).isVisible(), 'with its tags')
 await page.getByLabel('Entry text').press('End')
 await page.getByLabel('Entry text').pressSequentially('Sunshine')
 await page.waitForTimeout(1200)

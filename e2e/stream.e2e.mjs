@@ -104,7 +104,7 @@ async function setupVault(p, name, bytes) {
   }
   await p.getByRole('button', { name: 'Create vault' }).click()
   await p.getByRole('heading', { name: 'Today' }).waitFor()
-  await p.getByRole('link', { name: '+ New entry' }).click()
+  await p.getByRole('link', { name: 'New entry', exact: true }).click()
   await p.getByLabel('Title').fill('Holiday video')
   await p.locator('input[type=file][multiple]').setInputFiles({
     name,

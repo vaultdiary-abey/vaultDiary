@@ -12,14 +12,66 @@ import { Timeline } from './screens/Timeline'
 import { PlacesView } from './screens/PlacesView'
 import { ResetPassphrase, Unlock } from './screens/Unlock'
 import { Finding, Unconfigured, Welcome } from './screens/Welcome'
-import { Spinner, UpdateBanner } from './components'
+import { EmptyState, Spinner, UpdateBanner } from './components'
+import { Icon } from './icons'
+import { href, lastTimelineFilter } from './router'
+import { useWide } from './useMedia'
+import type { ReactNode } from 'react'
 import { PrintView } from './PrintView'
 import { StreamTest } from './screens/StreamTest'
+
+/**
+ * Desktop (> 1100 px): the Timeline list stays on the left and the open entry (or the editor)
+ * is on the right, so opening an entry never leaves the list. The list is the same element in
+ * both routes, so its search, filters and scroll position survive.
+ */
+function Split({ selected, children }: { selected: string | null; children: ReactNode }) {
+  const { tag, place } = lastTimelineFilter()
+  return (
+    <div className="split">
+      <div className="list-pane" data-scroll-root="">
+        <Timeline key={`${tag ?? ''}|${place ?? ''}`} tag={tag} place={place} selected={selected} />
+      </div>
+      <div className="detail-pane" data-scroll-root="">
+        {children}
+      </div>
+    </div>
+  )
+}
 
 function Unlocked() {
   const c = useController()
   const route = useRoute()
+  const wide = useWide()
   if (c.printRange) return <PrintView range={c.printRange} includeLocations={c.printLocations} />
+  if (wide && (route.name === 'timeline' || route.name === 'entry' || route.name === 'new')) {
+    return (
+      <Shell route={route}>
+        <Split selected={route.name === 'entry' ? route.id : null}>
+          {route.name === 'entry' ? (
+            <EntryPage key={route.id} id={route.id} edit={route.edit} />
+          ) : route.name === 'new' ? (
+            <NewEntry date={route.date} template={route.template} prompt={route.prompt} />
+          ) : (
+            <EmptyState
+              icon="timeline"
+              title="Select an entry to read it"
+              className="pane-empty"
+              action={
+                !c.readOnly && (
+                  <a className="ghost small button-like" href={href({ name: 'new', date: null })}>
+                    <Icon name="plus" size={16} /> New entry
+                  </a>
+                )
+              }
+            >
+              Use J and K to move through the list, / to search.
+            </EmptyState>
+          )}
+        </Split>
+      </Shell>
+    )
+  }
   let page
   switch (route.name) {
     case 'day':

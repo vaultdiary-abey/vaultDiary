@@ -26,7 +26,6 @@ type Listener = (entry: ResizeObserverEntry | IntersectionObserverEntry) => void
 const resizeListeners = new Map<Element, Listener>()
 const nearListeners = new Map<Element, Listener>()
 let resizeObserver: ResizeObserver | null = null
-let nearObserver: IntersectionObserver | null = null
 
 function observeSize(el: Element, fn: Listener): () => void {
   resizeObserver ??= new ResizeObserver((entries) => {
@@ -40,22 +39,35 @@ function observeSize(el: Element, fn: Listener): () => void {
   }
 }
 
+const nearObservers = new Map<Element | null, IntersectionObserver>()
+
+/**
+ * Calls `fn` when the row comes within ~900 px of the visible area. The desktop Timeline list
+ * scrolls inside its own pane (marked data-scroll-root); rows there are observed against that
+ * pane, so the margin works the same as for the page.
+ */
 function observeNear(el: Element, fn: Listener): () => void {
   if (typeof IntersectionObserver === 'undefined') {
     fn({ isIntersecting: true } as IntersectionObserverEntry)
     return () => {}
   }
-  nearObserver ??= new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) nearListeners.get(e.target)?.(e)
-    },
-    { rootMargin: '900px 0px' },
-  )
+  const root = el.closest('[data-scroll-root]')
+  let observer = nearObservers.get(root)
+  if (!observer) {
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) nearListeners.get(e.target)?.(e)
+      },
+      { root, rootMargin: '900px 0px' },
+    )
+    nearObservers.set(root, observer)
+  }
+  const obs = observer
   nearListeners.set(el, fn)
-  nearObserver.observe(el)
+  obs.observe(el)
   return () => {
     nearListeners.delete(el)
-    nearObserver?.unobserve(el)
+    obs.unobserve(el)
   }
 }
 
@@ -182,6 +194,10 @@ export interface VineItem {
   id: string
   createdAt: string
   content: ReactNode
+  /** Starts a new group with this sticky header (e.g. a month). The vine runs on behind it. */
+  header?: ReactNode
+  /** Extra class on the row (e.g. spacing after the last entry of a day). */
+  className?: string
 }
 
 interface Size {
@@ -332,7 +348,11 @@ function VineRow({
   }, [size, near, node, belowX, isOldest, grow, uid])
 
   return (
-    <div ref={rowRef} className="vine-row" data-vine-id={item.id}>
+    <div
+      ref={rowRef}
+      className={`vine-row${item.header ? ' vine-row-head' : ''}${item.className ? ` ${item.className}` : ''}`}
+      data-vine-id={item.id}
+    >
       <div className="vine-cell">{svg}</div>
       <div ref={contentRef} className="vine-content">
         {item.content}
@@ -436,23 +456,36 @@ export function VineList({
   const motion = useMotion(items, animate)
   const oldest = plan[0]?.id
   const showsOldest = items.some((i) => i.id === oldest)
+  // Rows are grouped into sections, one per header, so a header can stay stuck to the top
+  // while its group scrolls by. The header overlaps the top of its first row (which leaves room
+  // for it), so the vine segments stay continuous behind it.
+  const sections: { key: string; header: ReactNode; rows: ReactNode[] }[] = []
+  for (const item of items) {
+    const k = index.get(item.id)
+    if (k === undefined) continue
+    const node = plan[k]
+    const row = (
+      <VineRow
+        key={item.id}
+        item={item}
+        node={node}
+        belowX={k > 0 ? plan[k - 1].above : node.x}
+        isOldest={k === 0}
+        grow={motion.fresh.has(item.id)}
+      />
+    )
+    if (item.header || !sections.length)
+      sections.push({ key: item.id, header: item.header ?? null, rows: [row] })
+    else sections[sections.length - 1].rows.push(row)
+  }
   return (
     <div className={`vine-list${motion.reveal ? ' vine-reveal' : ''}`}>
-      {items.map((item) => {
-        const k = index.get(item.id)
-        if (k === undefined) return null
-        const node = plan[k]
-        return (
-          <VineRow
-            key={item.id}
-            item={item}
-            node={node}
-            belowX={k > 0 ? plan[k - 1].above : node.x}
-            isOldest={k === 0}
-            grow={motion.fresh.has(item.id)}
-          />
-        )
-      })}
+      {sections.map((sec) => (
+        <section key={sec.key} className="vine-group">
+          {sec.header && <div className="group-head">{sec.header}</div>}
+          {sec.rows}
+        </section>
+      ))}
       {(showsOldest || items.length === 0) && <PotRow topX={plan.length ? plan[0].x : null} />}
     </div>
   )

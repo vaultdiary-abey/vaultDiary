@@ -47,19 +47,29 @@ await page.getByRole('heading', { name: 'Today' }).waitFor()
 
 async function write({ title, body, tags, mood, date }) {
   await page.getByRole('link', { name: 'Today' }).click()
-  await page.getByRole('link', { name: '+ New entry' }).click()
+  await page.getByRole('link', { name: 'New entry', exact: true }).click()
   await page.getByLabel('Title').fill(title)
   await page.getByLabel('Entry text').fill(body)
-  if (date) await page.getByLabel('Date').fill(date)
-  for (const t of tags) {
-    await page.getByLabel('Add a tag').fill(t)
-    await page.getByLabel('Add a tag').press('Enter')
+  if (date) {
+    await page.getByTestId('date-chip').click()
+    await page.getByLabel('Date', { exact: true }).fill(date)
+    await page.keyboard.press('Escape')
   }
-  if (mood)
+  if (tags.length) {
+    await page.getByRole('button', { name: /^Tags/ }).click()
+    for (const t of tags) {
+      await page.getByLabel('Add a tag').fill(t)
+      await page.getByLabel('Add a tag').press('Enter')
+    }
+    await page.keyboard.press('Escape')
+  }
+  if (mood) {
+    await page.getByRole('button', { name: /^Mood/ }).click()
     await page
       .getByRole('radio')
       .nth(mood - 1)
       .click()
+  }
   await page.waitForTimeout(1000)
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('heading', { name: title }).waitFor()
@@ -87,16 +97,20 @@ await write({
 })
 // Autocomplete offers a known tag.
 await page.getByRole('link', { name: 'Today' }).click()
-await page.getByRole('link', { name: '+ New entry' }).click()
+await page.getByRole('link', { name: 'New entry', exact: true }).click()
 await page.getByLabel('Title').fill('Evening walk')
 await page.getByLabel('Entry text').fill('Quiet walk by the river')
+await page.getByRole('button', { name: /^Tags/ }).click()
 await page.getByLabel('Add a tag').fill('out')
 await page.getByRole('option', { name: '#outdoors' }).click()
 assert(
   await page.locator('.tag-editor .chip', { hasText: '#outdoors' }).isVisible(),
   'autocomplete adds a known tag',
 )
-await page.getByLabel('Date').fill(d(-2))
+await page.keyboard.press('Escape')
+await page.getByTestId('date-chip').click()
+await page.getByLabel('Date', { exact: true }).fill(d(-2))
+await page.keyboard.press('Escape')
 await page.waitForTimeout(1000)
 await page.getByRole('button', { name: 'Done' }).click()
 await page.getByRole('heading', { name: 'Evening walk' }).waitFor()
@@ -143,6 +157,7 @@ await page.screenshot({ path: `${SHOTS}/c2-filters.png`, fullPage: true })
 await page.getByRole('button', { name: 'Clear all filters' }).click()
 
 console.log('Insights')
+await page.getByRole('link', { name: 'Calendar' }).click()
 await page.getByRole('link', { name: 'Insights' }).click()
 await page.locator('.stat-value').first().waitFor()
 const tiles = await page.locator('.stat-value').allInnerTexts()
