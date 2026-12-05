@@ -9,120 +9,930 @@
       content="Vault Diary is a private diary for iPhone and the web. Entries are encrypted on your device and kept on your device or in your own Google Drive. No server, no analytics."
     />
     <link rel="canonical" href="https://vaultdiary.app/" />
+    <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131416" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vault Diary" />
+    <meta property="og:title" content="Vault Diary: a private diary only you can read" />
+    <meta
+      property="og:description"
+      content="Vault Diary is a private diary for iPhone and the web. Entries are encrypted on your device and kept on your device or in your own Google Drive. No server, no analytics."
+    />
+    <meta property="og:url" content="https://vaultdiary.app/" />
+    <meta property="og:image" content="https://vaultdiary.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The Vault Diary leaf mark beside a trailing pothos vine, on warm paper."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="stylesheet" href="/assets/site.v1.css" />
+    <link rel="stylesheet" href="/assets/site.v2.css" />
   </head>
   <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <defs>
+        <g id="leaf">
+          <path class="leaf-stalk" d="M0 0L9 0" />
+          <path
+            class="leaf-blade"
+            d="M9 0C3.5 -7.5 6 -17 18 -16.5C31 -16 42 -7.5 52 0C42 7.5 31 16 18 16.5C6 17 3.5 7.5 9 0Z"
+          />
+          <path class="leaf-rib" d="M10 0Q30 -1 48 0" />
+          <ellipse
+            class="leaf-fleck"
+            cx="20"
+            cy="-9.5"
+            rx="3.2"
+            ry="1.5"
+            transform="rotate(-12 20 -9.5)"
+          />
+          <ellipse
+            class="leaf-fleck"
+            cx="29"
+            cy="-5.5"
+            rx="2.4"
+            ry="1.2"
+            transform="rotate(-8 29 -5.5)"
+          />
+          <ellipse class="leaf-fleck" cx="15" cy="-4" rx="1.6" ry="1" />
+          <ellipse
+            class="leaf-fleck"
+            cx="17"
+            cy="8.5"
+            rx="2.8"
+            ry="1.4"
+            transform="rotate(14 17 8.5)"
+          />
+          <ellipse
+            class="leaf-fleck"
+            cx="27.5"
+            cy="9.5"
+            rx="3.2"
+            ry="1.5"
+            transform="rotate(10 27.5 9.5)"
+          />
+          <ellipse
+            class="leaf-fleck"
+            cx="37"
+            cy="4.2"
+            rx="2.2"
+            ry="1.1"
+            transform="rotate(8 37 4.2)"
+          />
+          <ellipse class="leaf-fleck" cx="38" cy="-4.5" rx="1.7" ry="0.9" />
+          <ellipse class="leaf-fleck" cx="24" cy="3" rx="1.4" ry="0.9" />
+          <ellipse class="leaf-fleck" cx="11.5" cy="-10" rx="1.3" ry="0.8" />
+        </g>
+      </defs>
+      <symbol id="i-pen" viewBox="0 0 24 24">
+        <path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4z" />
+        <path d="M13.5 6.5l4 4" />
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="5" y="10.5" width="14" height="10" rx="2.2" />
+        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+        <path d="M12 14.5v2.5" />
+      </symbol>
+      <symbol id="i-lock-open" viewBox="0 0 24 24">
+        <rect x="5" y="10.5" width="14" height="10" rx="2.2" />
+        <path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.8" />
+        <path d="M12 14.5v2.5" />
+      </symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24">
+        <path
+          d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"
+        />
+        <path d="M3 11h18" />
+      </symbol>
+      <symbol id="i-cloud-off" viewBox="0 0 24 24">
+        <path d="M8.5 7.6A6 6 0 0 1 17.6 10a4 4 0 0 1 2.1 7.2M16 18H7a4.5 4.5 0 0 1-2.2-8.4" />
+        <path d="M3.5 3.5l17 17" />
+      </symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24">
+        <path
+          d="M10.6 5.1A9.7 9.7 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.6 3.8M6.6 6.6C4.6 8 3.2 10 2.5 12c1 2.5 4.5 7 9.5 7a9.3 9.3 0 0 0 4.8-1.4"
+        />
+        <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+        <path d="M3.5 3.5l17 17" />
+      </symbol>
+      <symbol id="i-key" viewBox="0 0 24 24">
+        <circle cx="8" cy="15.5" r="4.5" />
+        <path d="M11.2 12.3L20 3.5" />
+        <path d="M16.5 7l2.5 2.5M14.2 9.3l2 2" />
+      </symbol>
+      <symbol id="i-file-code" viewBox="0 0 24 24">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+        <path d="M14 3v5h5" />
+        <path d="M10 12.5L8 14.75 10 17M14 12.5l2 2.25L14 17" />
+      </symbol>
+      <symbol id="i-sprout" viewBox="0 0 24 24">
+        <path d="M12 21v-8.5" />
+        <path d="M12 12.5c0-4.2 2.8-7.5 8-7.5 0 4.2-3 7.5-8 7.5z" />
+        <path d="M12 15.5c0-3.2-2.4-5.8-7-5.8 0 3.2 2.5 5.8 7 5.8z" />
+      </symbol>
+      <symbol id="i-photo" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="14" rx="2.2" />
+        <circle cx="8.5" cy="10" r="1.6" />
+        <path d="M21 15.5l-4.8-4.8L8 19" />
+      </symbol>
+      <symbol id="i-smile" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8.5 14.2a4.5 4.5 0 0 0 7 0" />
+        <path d="M9 9.5h.01M15 9.5h.01" />
+      </symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24">
+        <path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z" />
+        <circle cx="12" cy="10" r="2.3" />
+      </symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="2.2" />
+        <path d="M3.5 10h17M8 3v4M16 3v4" />
+        <path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" />
+      </symbol>
+      <symbol id="i-archive" viewBox="0 0 24 24">
+        <path d="M12 3.5v10.5M7.5 9.5L12 14l4.5-4.5" />
+        <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      </symbol>
+      <symbol id="i-wifi-off" viewBox="0 0 24 24">
+        <path d="M3.5 3.5l17 17" />
+        <path d="M8.8 16.2a4.6 4.6 0 0 1 6.4 0" />
+        <path d="M5.3 12.7a9.6 9.6 0 0 1 4.4-2.4M14.6 10.4a9.6 9.6 0 0 1 4.1 2.3" />
+        <path d="M2 9.2a14.6 14.6 0 0 1 4.4-2.7M10.3 5.1A14.6 14.6 0 0 1 22 9.2" />
+        <path d="M12 19.8h.01" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24">
+        <rect x="6.5" y="2.5" width="11" height="19" rx="2.8" />
+        <path d="M10.5 18.5h3" />
+      </symbol>
+      <symbol id="i-browser" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="2.2" />
+        <path d="M3 8.5h18" />
+        <path d="M6 6.25h.01M8.5 6.25h.01" />
+      </symbol>
+      <symbol id="i-hand" viewBox="0 0 24 24">
+        <path
+          d="M12 21c-4.5 0-7-3-7-6.5V9.5a1.5 1.5 0 0 1 3 0V12M8 12V5.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v8.5c0 3.5-2.5 6.5-5 6.5"
+        />
+      </symbol>
+    </svg>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="wrap">
-        <a class="brand" href="/"
-          ><img src="/favicon.svg" alt="" width="28" height="28" /> Vault Diary</a
+      <div class="wrap bar">
+        <a class="brand" href="/" aria-current="page"
+          ><svg
+            class="mark"
+            viewBox="0 0 32 32"
+            width="30"
+            height="30"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect class="mark-bg" width="32" height="32" rx="9" />
+            <g transform="rotate(-12 16 17)">
+              <path
+                class="mark-leaf"
+                d="M16 4.5C21.5 8.6 25.5 13 25.5 18.2C25.5 22.9 22 25.9 18.7 25.4C17.5 25.2 16.6 24.4 16 23.4C15.4 24.4 14.5 25.2 13.3 25.4C10 25.9 6.5 22.9 6.5 18.2C6.5 13 10.5 8.6 16 4.5Z"
+              />
+              <circle class="mark-hole" cx="16" cy="15.2" r="2.4" />
+              <path class="mark-hole" d="M14.9 16.4h2.2l.9 4.3h-4z" />
+              <path class="mark-vein" d="M16 23.4V27.6" />
+            </g></svg
+          ><span class="brand-name">Vault Diary</span></a
         >
         <nav class="site-nav" aria-label="Main">
           <ul>
-            <li><a href="/" aria-current="page">Home</a></li>
             <li><a href="/privacy">Privacy</a></li>
             <li><a href="/support">Support</a></li>
-            <li><a href="/terms">Terms</a></li>
           </ul>
         </nav>
+        <a class="btn btn-small head-cta" href="https://web.vaultdiary.app"
+          ><span class="wide-only">Open the web app</span
+          ><span class="narrow-only">Web app</span></a
+        >
       </div>
     </header>
 
-    <main id="main" class="wrap">
+    <main id="main">
       <section class="hero" aria-labelledby="title">
-        <h1 id="title">A private diary that only you can read</h1>
-        <p class="lead">
-          Vault Diary is a diary app for writing about your days, with photos, videos, voice notes
-          and other files. Everything you write is encrypted on your own device before it is saved,
-          and only you hold the key.
-        </p>
-        <div class="actions">
-          <a class="button" href="https://web.vaultdiary.app">Open the web app</a>
-          <span class="soon">Coming soon to iPhone</span>
+        <div class="wrap">
+          <div class="hero-copy">
+            <p class="eyebrow">
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#i-lock" /></svg
+              >End-to-end encrypted diary
+            </p>
+            <h1 id="title">
+              <span class="h1-line">Write your days.</span>
+              <span class="h1-line">Keep them yours.</span>
+            </h1>
+            <p class="lead">
+              Vault Diary is a private diary for the web and iPhone: your entries, photos and voice
+              notes are encrypted on your own device before they are saved, and only you hold the
+              key.
+            </p>
+            <div class="actions">
+              <a class="btn" href="https://web.vaultdiary.app"
+                >Open the web app
+                <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                  <use href="#i-arrow" /></svg
+              ></a>
+              <span class="soon"
+                ><svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                  <use href="#i-phone" /></svg
+                >Coming soon to iPhone</span
+              >
+            </div>
+            <p class="hero-note">Free. No ads, no tracking, no account with us.</p>
+          </div>
+
+          <div class="hero-art">
+            <svg
+              class="vine"
+              viewBox="0 0 120 560"
+              width="120"
+              height="560"
+              preserveAspectRatio="xMinYMin meet"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                class="stem"
+                pathLength="1"
+                d="M70 0C40 50 30 90 52 140S92 230 66 290S22 380 44 440S84 510 70 560"
+              />
+              <g transform="translate(49 42) rotate(150) scale(0.76)">
+                <g class="leaf t1"><use href="#leaf" /></g>
+              </g>
+              <g transform="translate(42.6 111.2) rotate(28) scale(0.98)">
+                <g class="leaf t2"><use href="#leaf" /></g>
+              </g>
+              <g transform="translate(63.2 166.1) rotate(165) scale(1.12)">
+                <g class="leaf t3"><use href="#leaf" /></g>
+              </g>
+              <g transform="translate(78.8 234.4) rotate(32) scale(1.22)">
+                <g class="leaf t4"><use href="#leaf" /></g>
+              </g>
+              <g transform="translate(63.1 296.5) rotate(150) scale(1.16)">
+                <g class="leaf t5"><use href="#leaf" /></g>
+              </g>
+              <g transform="translate(39.2 356.5) rotate(22) scale(1.07)">
+                <g class="leaf t6"><use href="#leaf" /></g>
+              </g>
+              <g transform="translate(37.9 420.3) rotate(168) scale(0.95)">
+                <g class="leaf t7"><use href="#leaf" /></g>
+              </g>
+              <g transform="translate(60.9 480.6) rotate(40) scale(0.73)">
+                <g class="leaf t8 young"><use href="#leaf" /></g>
+              </g>
+              <g transform="translate(74.6 537) rotate(125) scale(0.51)">
+                <g class="leaf t9 young"><use href="#leaf" /></g>
+              </g>
+              <circle class="node t1" cx="49" cy="42" r="2.4" />
+              <circle class="node t2" cx="42.6" cy="111.2" r="2.4" />
+              <circle class="node t3" cx="63.2" cy="166.1" r="2.4" />
+              <circle class="node t4" cx="78.8" cy="234.4" r="2.4" />
+              <circle class="node t5" cx="63.1" cy="296.5" r="2.4" />
+              <circle class="node t6" cx="39.2" cy="356.5" r="2.4" />
+              <circle class="node t7" cx="37.9" cy="420.3" r="2.4" />
+              <circle class="node t8" cx="60.9" cy="480.6" r="2.4" />
+              <circle class="node t9" cx="74.6" cy="537" r="2.4" />
+            </svg>
+            <figure class="sealed" tabindex="0" aria-labelledby="sealed-alt">
+              <div class="page-stack" aria-hidden="true">
+                <div class="page-card">
+                  <div class="page-top">
+                    <span class="lock-pill"
+                      ><svg
+                        class="icon lock-shut"
+                        width="16"
+                        height="16"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <use href="#i-lock" /></svg
+                      ><svg
+                        class="icon lock-open"
+                        width="16"
+                        height="16"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <use href="#i-lock-open" /></svg
+                      ><span class="label-shut">Sealed</span
+                      ><span class="label-open">Unsealed</span></span
+                    >
+                    <span class="page-dots"><span></span><span></span><span></span></span>
+                  </div>
+                  <div class="page-text">
+                    <div class="cipher">
+                      <p class="c-date">cB99BAPXsVenFw</p>
+                      <p class="c-title">ez0m0sEPy/kSJ8MQ</p>
+                      <p class="c-body">
+                        hqFd6gy6zFCnpGAwZaqp5ZzoP5HAx50toDfbNqURd1vZT9ktg0gMfyhhEyhBw92wKyynxlWOOMKbPEx9tIWvZ/E9+DdbUPB/dGDGEGwEj47+oLXB0unKX1bXEfcyQO+6Xpe/knoxT+m2
+                      </p>
+                    </div>
+                    <div class="plain">
+                      <p class="p-date">Saturday, 5 December</p>
+                      <p class="p-title">Three new leaves</p>
+                      <p class="p-body">
+                        A slow morning. I repotted the pothos by the window, and it has grown three
+                        new leaves since spring. Tea went cold while I wrote.
+                      </p>
+                      <p class="p-tags"><span>calm</span><span>#home</span><span>#plants</span></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <figcaption>
+                <span id="sealed-alt" class="vh"
+                  >A sample diary page as it is stored: sealed, so its text looks like scrambled
+                  characters. Unsealed with your key, the sample entry reads: Saturday, 5 December.
+                  Three new leaves. A slow morning. I repotted the pothos by the window, and it has
+                  grown three new leaves since spring. Tea went cold while I wrote.</span
+                >
+                <span aria-hidden="true"
+                  ><svg class="icon" width="16" height="16" aria-hidden="true" focusable="false">
+                    <use href="#i-hand" /></svg
+                  >Hover or tap the page to unseal it</span
+                >
+              </figcaption>
+            </figure>
+          </div>
         </div>
-        <p>
-          The web app works in any modern browser and keeps your diary in your own Google Drive. The
-          iPhone app can keep it only on your iPhone, or in your Google Drive so the two apps share
-          the same diary. Both are free.
-        </p>
       </section>
 
-      <section aria-labelledby="promise">
-        <h2 id="promise">The privacy promise</h2>
-        <ul class="points">
-          <li>
-            <h3>Encrypted before it is saved</h3>
-            <p>
-              Entries and attachments are encrypted on your device with keys only you hold, unlocked
-              by your passphrase. Nobody else can read them: not us, not Google, not Apple.
-            </p>
-          </li>
-          <li>
-            <h3>No server, no account with us</h3>
-            <p>
-              There is no Vault Diary server. Nothing you write is ever sent to us, and you never
-              create an account with us.
-            </p>
-          </li>
-          <li>
-            <h3>Stored where you choose</h3>
-            <p>
-              On your iPhone, or in a folder in your own Google Drive. The app can only see the
-              files it created there, never your other files.
-            </p>
-          </li>
-          <li>
-            <h3>No analytics, ads or tracking</h3>
-            <p>
-              The apps contain no analytics, advertising or tracking code. This website has none
-              either, and sets no cookies.
-            </p>
-          </li>
-        </ul>
-        <p>Read the full <a href="/privacy">privacy policy</a> for exactly what is stored where.</p>
+      <section class="section" aria-labelledby="how">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="kicker">How it works</span>
+            <h2 id="how">Private by design, in three quiet steps</h2>
+            <p>There is nothing to set up on our side, because there is no our side.</p>
+          </div>
+          <ol class="steps">
+            <li>
+              <span class="step-icon"
+                ><svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                  <use href="#i-pen" /></svg
+              ></span>
+              <h3>Write</h3>
+              <p>
+                Write about your day as often as you like, and add photos, videos, voice notes and
+                other files.
+              </p>
+            </li>
+            <li>
+              <span class="step-icon"
+                ><svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                  <use href="#i-lock" /></svg
+              ></span>
+              <h3>Sealed on your device</h3>
+              <p>
+                Every entry is end-to-end encrypted before it is saved. Only you hold the key,
+                through your passphrase and 24 recovery words.
+              </p>
+            </li>
+            <li>
+              <span class="step-icon"
+                ><svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                  <use href="#i-folder" /></svg
+              ></span>
+              <h3>Kept where you choose</h3>
+              <p>
+                In a folder in your own Google Drive, or on your iPhone only. In your Drive, the app
+                can only see the files it created.
+              </p>
+            </li>
+          </ol>
+        </div>
       </section>
 
-      <section aria-labelledby="features">
-        <h2 id="features">What it does</h2>
-        <ul>
-          <li>Write as many entries a day as you like, in plain text with simple formatting.</li>
-          <li>Attach photos, videos, voice notes, PDFs and any other files.</li>
-          <li>Search your diary, and look back through a timeline and a calendar.</li>
-          <li>Optionally label new entries with the nearest town, worked out on your device.</li>
-          <li>Works offline. If you use Google Drive, changes sync when you are back online.</li>
-          <li>
-            24 recovery words, shown once when you create your diary, open it if you forget your
-            passphrase.
-          </li>
-          <li>
-            The file format is open and documented, and an offline recovery tool can open an
-            encrypted backup without either app.
-          </li>
-        </ul>
+      <section class="section section-deep" aria-labelledby="promises">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="kicker">The privacy promise</span>
+            <h2 id="promises">We never see your diary</h2>
+            <p>Four promises the apps are built around, and that the privacy policy spells out.</p>
+          </div>
+          <ul class="promises">
+            <li>
+              <span class="promise-icon"
+                ><svg class="icon" width="22" height="22" aria-hidden="true" focusable="false">
+                  <use href="#i-cloud-off" /></svg
+              ></span>
+              <h3>No server</h3>
+              <p>There is no Vault Diary server, so nothing you write is ever sent to us.</p>
+              <a class="link-arrow" href="/privacy#no-server"
+                >Read the privacy policy<span class="vh">: no server</span
+                ><svg class="icon" width="16" height="16" aria-hidden="true" focusable="false">
+                  <use href="#i-arrow" /></svg
+              ></a>
+            </li>
+            <li>
+              <span class="promise-icon"
+                ><svg class="icon" width="22" height="22" aria-hidden="true" focusable="false">
+                  <use href="#i-eye-off" /></svg
+              ></span>
+              <h3>No analytics or tracking</h3>
+              <p>No analytics, ads, tracking or cookies, in the apps or on this website.</p>
+              <a class="link-arrow" href="/privacy#no-server"
+                >Read the privacy policy<span class="vh">: no analytics or tracking</span
+                ><svg class="icon" width="16" height="16" aria-hidden="true" focusable="false">
+                  <use href="#i-arrow" /></svg
+              ></a>
+            </li>
+            <li>
+              <span class="promise-icon"
+                ><svg class="icon" width="22" height="22" aria-hidden="true" focusable="false">
+                  <use href="#i-key" /></svg
+              ></span>
+              <h3>Keys only you hold</h3>
+              <p>
+                Your passphrase and recovery words never leave your device. Not us, not Google, not
+                Apple can read your diary.
+              </p>
+              <a class="link-arrow" href="/privacy#encryption"
+                >Read the privacy policy<span class="vh">: encryption and your keys</span
+                ><svg class="icon" width="16" height="16" aria-hidden="true" focusable="false">
+                  <use href="#i-arrow" /></svg
+              ></a>
+            </li>
+            <li>
+              <span class="promise-icon"
+                ><svg class="icon" width="22" height="22" aria-hidden="true" focusable="false">
+                  <use href="#i-file-code" /></svg
+              ></span>
+              <h3>An open format</h3>
+              <p>
+                The file format is openly documented, and an offline recovery tool can open a backup
+                without either app.
+              </p>
+              <a class="link-arrow" href="/privacy#encryption"
+                >Read the privacy policy<span class="vh">: open format</span
+                ><svg class="icon" width="16" height="16" aria-hidden="true" focusable="false">
+                  <use href="#i-arrow" /></svg
+              ></a>
+            </li>
+          </ul>
+        </div>
       </section>
 
-      <section aria-labelledby="more">
-        <h2 id="more">More</h2>
-        <ul>
-          <li><a href="/privacy">Privacy policy</a></li>
-          <li><a href="/support">Support and frequently asked questions</a></li>
-          <li><a href="/terms">Terms of use</a></li>
-        </ul>
+      <section class="section" aria-labelledby="apps">
+        <div class="wrap">
+          <div class="section-head center">
+            <span class="kicker">One diary, two apps</span>
+            <h2 id="apps">The same diary on the web and on your iPhone</h2>
+            <p>
+              Keep your diary in your Google Drive and both apps open it with the same passphrase.
+            </p>
+          </div>
+          <div class="apps">
+            <div class="app">
+              <div class="device device-web" aria-hidden="true">
+                <div class="chrome">
+                  <span class="chrome-dots"><span></span><span></span><span></span></span>
+                  <span class="chrome-url">web.vaultdiary.app</span>
+                </div>
+                <svg
+                  viewBox="0 0 560 340"
+                  width="560"
+                  height="340"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect class="scr-bg" width="560" height="340" />
+                  <rect class="scr-side" width="132" height="340" />
+                  <path class="scr-line" d="M132.5 0V340" />
+                  <rect class="scr-accent" x="18" y="20" width="18" height="18" rx="5" />
+                  <rect class="scr-strong" x="44" y="25" width="56" height="8" rx="4" />
+                  <rect class="scr-accent-soft" x="12" y="56" width="108" height="26" rx="8" />
+                  <rect class="scr-accent" x="24" y="66" width="56" height="6" rx="3" />
+                  <rect class="scr-muted" x="24" y="98" width="64" height="6" rx="3" />
+                  <rect class="scr-muted" x="24" y="124" width="46" height="6" rx="3" />
+                  <rect class="scr-muted" x="24" y="150" width="60" height="6" rx="3" />
+                  <rect class="scr-muted" x="24" y="176" width="52" height="6" rx="3" />
+                  <rect class="scr-muted" x="24" y="202" width="40" height="6" rx="3" />
+                  <rect class="scr-strong" x="156" y="24" width="96" height="12" rx="6" />
+                  <rect class="scr-card" x="404" y="19" width="140" height="22" rx="11" />
+                  <rect class="scr-soft" x="418" y="27" width="60" height="6" rx="3" />
+                  <path
+                    class="scr-stem"
+                    d="M174 56C166 100 182 130 174 170S166 250 176 290S170 330 174 340"
+                  />
+                  <g transform="translate(171 84) rotate(160) scale(0.34)"><use href="#leaf" /></g>
+                  <g transform="translate(177 192) rotate(22) scale(0.36)"><use href="#leaf" /></g>
+                  <g transform="translate(174 300) rotate(160) scale(0.32)" class="young">
+                    <use href="#leaf" />
+                  </g>
+                  <rect class="scr-card" x="194" y="56" width="214" height="74" rx="12" />
+                  <rect class="scr-sage" x="208" y="68" width="44" height="6" rx="3" />
+                  <rect class="scr-strong" x="208" y="82" width="110" height="8" rx="4" />
+                  <rect class="scr-muted" x="208" y="99" width="180" height="5" rx="2.5" />
+                  <rect class="scr-muted" x="208" y="111" width="146" height="5" rx="2.5" />
+                  <rect class="scr-card" x="194" y="142" width="214" height="104" rx="12" />
+                  <rect class="scr-sage" x="208" y="154" width="52" height="6" rx="3" />
+                  <rect class="scr-strong" x="208" y="168" width="90" height="8" rx="4" />
+                  <rect class="scr-sage-soft" x="208" y="186" width="72" height="48" rx="8" />
+                  <path
+                    class="scr-hill"
+                    d="M208 224l18-15 12 9 12-9 30 22v3a8 8 0 0 1-8 8h-56a8 8 0 0 1-8-8z"
+                  />
+                  <rect class="scr-accent-soft" x="286" y="186" width="72" height="48" rx="8" />
+                  <rect class="scr-soft" x="364" y="186" width="30" height="48" rx="8" />
+                  <rect class="scr-card" x="194" y="258" width="214" height="74" rx="12" />
+                  <rect class="scr-sage" x="208" y="270" width="40" height="6" rx="3" />
+                  <rect class="scr-strong" x="208" y="284" width="124" height="8" rx="4" />
+                  <rect class="scr-muted" x="208" y="301" width="170" height="5" rx="2.5" />
+                  <rect class="scr-muted" x="208" y="313" width="128" height="5" rx="2.5" />
+                  <rect class="scr-card" x="424" y="56" width="120" height="118" rx="12" />
+                  <rect class="scr-strong" x="436" y="68" width="50" height="6" rx="3" />
+                  <circle class="scr-soft" cx="442" cy="92" r="3.4" />
+                  <circle class="scr-soft" cx="456" cy="92" r="3.4" />
+                  <circle class="scr-sage" cx="470" cy="92" r="3.4" />
+                  <circle class="scr-sage" cx="484" cy="92" r="3.4" />
+                  <circle class="scr-soft" cx="498" cy="92" r="3.4" />
+                  <circle class="scr-soft" cx="512" cy="92" r="3.4" />
+                  <circle class="scr-sage" cx="526" cy="92" r="3.4" />
+                  <circle class="scr-soft" cx="442" cy="107" r="3.4" />
+                  <circle class="scr-soft" cx="456" cy="107" r="3.4" />
+                  <circle class="scr-sage" cx="470" cy="107" r="3.4" />
+                  <circle class="scr-sage" cx="484" cy="107" r="3.4" />
+                  <circle class="scr-sage" cx="498" cy="107" r="3.4" />
+                  <circle class="scr-soft" cx="512" cy="107" r="3.4" />
+                  <circle class="scr-soft" cx="526" cy="107" r="3.4" />
+                  <circle class="scr-soft" cx="442" cy="122" r="3.4" />
+                  <circle class="scr-sage" cx="456" cy="122" r="3.4" />
+                  <circle class="scr-sage" cx="470" cy="122" r="3.4" />
+                  <circle class="scr-soft" cx="484" cy="122" r="3.4" />
+                  <circle class="scr-soft" cx="498" cy="122" r="3.4" />
+                  <circle class="scr-sage" cx="512" cy="122" r="3.4" />
+                  <circle class="scr-soft" cx="526" cy="122" r="3.4" />
+                  <circle class="scr-soft" cx="442" cy="137" r="3.4" />
+                  <circle class="scr-sage" cx="456" cy="137" r="3.4" />
+                  <circle class="scr-sage" cx="470" cy="137" r="3.4" />
+                  <circle class="scr-sage" cx="484" cy="137" r="3.4" />
+                  <circle class="scr-soft" cx="498" cy="137" r="3.4" />
+                  <circle class="scr-soft" cx="512" cy="137" r="3.4" />
+                  <circle class="scr-sage" cx="526" cy="137" r="3.4" />
+                  <circle class="scr-soft" cx="442" cy="152" r="3.4" />
+                  <circle class="scr-soft" cx="456" cy="152" r="3.4" />
+                  <circle class="scr-sage" cx="470" cy="152" r="3.4" />
+                  <circle class="scr-soft" cx="484" cy="152" r="3.4" />
+                  <circle class="scr-soft" cx="498" cy="152" r="3.4" />
+                  <circle class="scr-soft" cx="512" cy="152" r="3.4" />
+                  <circle class="scr-soft" cx="526" cy="152" r="3.4" />
+                  <rect class="scr-card" x="424" y="186" width="120" height="100" rx="12" />
+                  <rect class="scr-strong" x="436" y="198" width="56" height="6" rx="3" />
+                  <rect class="scr-accent-soft" x="438" y="250" width="9" height="22" rx="3" />
+                  <rect class="scr-accent-soft" x="452" y="238" width="9" height="34" rx="3" />
+                  <rect class="scr-accent-soft" x="466" y="254" width="9" height="18" rx="3" />
+                  <rect class="scr-accent" x="480" y="226" width="9" height="46" rx="3" />
+                  <rect class="scr-accent-soft" x="494" y="242" width="9" height="30" rx="3" />
+                  <rect class="scr-accent" x="508" y="220" width="9" height="52" rx="3" />
+                  <rect class="scr-accent-soft" x="522" y="234" width="9" height="38" rx="3" />
+                </svg>
+              </div>
+              <div class="app-copy">
+                <h3>
+                  <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                    <use href="#i-browser" /></svg
+                  >Web app
+                </h3>
+                <ul class="checks">
+                  <li>
+                    <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false">
+                      <use href="#i-check" /></svg
+                    ><span>Works in any modern browser, on any computer.</span>
+                  </li>
+                  <li>
+                    <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false">
+                      <use href="#i-check" /></svg
+                    ><span>Keeps your diary in a folder in your own Google Drive.</span>
+                  </li>
+                  <li>
+                    <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false">
+                      <use href="#i-check" /></svg
+                    ><span>Unlock with your passphrase, or add a passkey.</span>
+                  </li>
+                  <li>
+                    <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false">
+                      <use href="#i-check" /></svg
+                    ><span
+                      >Keeps an encrypted offline copy and syncs when you are back online.</span
+                    >
+                  </li>
+                </ul>
+                <a class="link-arrow" href="https://web.vaultdiary.app"
+                  >Open the web app<svg
+                    class="icon"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#i-arrow" /></svg
+                ></a>
+              </div>
+            </div>
+            <div class="app">
+              <div class="device device-phone" aria-hidden="true">
+                <div class="screen">
+                  <span class="speaker"></span>
+                  <svg
+                    viewBox="0 0 220 440"
+                    width="220"
+                    height="440"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <rect class="scr-bg" width="220" height="440" />
+                    <rect class="scr-strong" x="18" y="34" width="74" height="10" rx="5" />
+                    <rect class="scr-muted" x="18" y="52" width="46" height="6" rx="3" />
+                    <circle class="scr-accent-soft" cx="194" cy="42" r="12" />
+                    <rect class="scr-accent" x="189.5" y="41" width="9" height="7" rx="1.6" />
+                    <path
+                      class="scr-stem"
+                      d="M34 74C26 120 44 150 34 196S26 280 36 318S28 400 34 440"
+                    />
+                    <g transform="translate(31 104) rotate(160) scale(0.34)">
+                      <use href="#leaf" />
+                    </g>
+                    <g transform="translate(35 214) rotate(20) scale(0.36)"><use href="#leaf" /></g>
+                    <g transform="translate(35 318) rotate(165) scale(0.34)">
+                      <use href="#leaf" />
+                    </g>
+                    <g transform="translate(32 404) rotate(25) scale(0.28)" class="young">
+                      <use href="#leaf" />
+                    </g>
+                    <rect class="scr-card" x="54" y="72" width="150" height="76" rx="12" />
+                    <rect class="scr-sage" x="66" y="84" width="40" height="6" rx="3" />
+                    <circle class="scr-accent-soft" cx="190" cy="87" r="6" />
+                    <rect class="scr-strong" x="66" y="98" width="96" height="8" rx="4" />
+                    <rect class="scr-muted" x="66" y="115" width="124" height="5" rx="2.5" />
+                    <rect class="scr-muted" x="66" y="127" width="100" height="5" rx="2.5" />
+                    <rect class="scr-card" x="54" y="160" width="150" height="112" rx="12" />
+                    <rect class="scr-sage" x="66" y="172" width="48" height="6" rx="3" />
+                    <rect class="scr-strong" x="66" y="186" width="80" height="8" rx="4" />
+                    <rect class="scr-sage-soft" x="66" y="204" width="60" height="54" rx="8" />
+                    <path
+                      class="scr-hill"
+                      d="M66 248l16-16 12 10 10-8 22 20v4a8 8 0 0 1-8 8H74a8 8 0 0 1-8-8z"
+                    />
+                    <rect class="scr-accent-soft" x="132" y="204" width="60" height="54" rx="8" />
+                    <rect class="scr-card" x="54" y="284" width="150" height="64" rx="12" />
+                    <rect class="scr-sage" x="66" y="296" width="36" height="6" rx="3" />
+                    <rect class="scr-strong" x="66" y="310" width="70" height="8" rx="4" />
+                    <rect class="scr-muted" x="66" y="327" width="118" height="5" rx="2.5" />
+                    <rect class="scr-card" x="54" y="360" width="150" height="80" rx="12" />
+                    <rect class="scr-sage" x="66" y="372" width="44" height="6" rx="3" />
+                    <rect class="scr-strong" x="66" y="386" width="88" height="8" rx="4" />
+                    <rect class="scr-accent-soft" x="66" y="402" width="124" height="20" rx="10" />
+                    <circle class="scr-accent" cx="77" cy="412" r="6" />
+                    <rect class="scr-muted" x="92" y="409.0" width="3.5" height="6" rx="1.75" />
+                    <rect class="scr-muted" x="99" y="407.0" width="3.5" height="10" rx="1.75" />
+                    <rect class="scr-muted" x="106" y="405.0" width="3.5" height="14" rx="1.75" />
+                    <rect class="scr-muted" x="113" y="408.0" width="3.5" height="8" rx="1.75" />
+                    <rect class="scr-muted" x="120" y="406.0" width="3.5" height="12" rx="1.75" />
+                    <rect class="scr-muted" x="127" y="409.0" width="3.5" height="6" rx="1.75" />
+                    <rect class="scr-muted" x="134" y="407.5" width="3.5" height="9" rx="1.75" />
+                    <rect class="scr-muted" x="141" y="405.5" width="3.5" height="13" rx="1.75" />
+                    <rect class="scr-muted" x="148" y="408.5" width="3.5" height="7" rx="1.75" />
+                    <rect class="scr-muted" x="155" y="407.0" width="3.5" height="10" rx="1.75" />
+                    <rect class="scr-muted" x="162" y="409.5" width="3.5" height="5" rx="1.75" />
+                    <rect class="scr-muted" x="169" y="408.0" width="3.5" height="8" rx="1.75" />
+                  </svg>
+                </div>
+              </div>
+              <div class="app-copy">
+                <h3>
+                  <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                    <use href="#i-phone" /></svg
+                  >iPhone app <span class="tag-soon">Coming soon</span>
+                </h3>
+                <ul class="checks">
+                  <li>
+                    <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false">
+                      <use href="#i-check" /></svg
+                    ><span
+                      >Keep your diary on your iPhone only, with no account, or in Google
+                      Drive.</span
+                    >
+                  </li>
+                  <li>
+                    <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false">
+                      <use href="#i-check" /></svg
+                    ><span>Open it with Face ID or Touch ID.</span>
+                  </li>
+                  <li>
+                    <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false">
+                      <use href="#i-check" /></svg
+                    ><span>Take photos and record voice notes right in an entry.</span>
+                  </li>
+                  <li>
+                    <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false">
+                      <use href="#i-check" /></svg
+                    ><span>Free, for iOS 26 or later.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-deep" aria-labelledby="features">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="kicker">Inside the diary</span>
+            <h2 id="features">Everything a diary needs, and nothing it doesn’t</h2>
+          </div>
+          <ul class="features">
+            <li>
+              <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                <use href="#i-sprout" />
+              </svg>
+              <div>
+                <h3>A timeline with a growing plant</h3>
+                <p>
+                  Look back through your days while a satin pothos grows beside them, a leaf for
+                  every entry.
+                </p>
+              </div>
+            </li>
+            <li>
+              <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                <use href="#i-photo" />
+              </svg>
+              <div>
+                <h3>Photos, video and voice notes</h3>
+                <p>Attach them to any entry, along with PDFs and other files.</p>
+              </div>
+            </li>
+            <li>
+              <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                <use href="#i-smile" />
+              </svg>
+              <div>
+                <h3>Moods and tags</h3>
+                <p>Note how a day felt, and find related days again.</p>
+              </div>
+            </li>
+            <li>
+              <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                <use href="#i-pin" />
+              </svg>
+              <div>
+                <h3>Location</h3>
+                <p>Optionally label entries with the nearest town, worked out on your device.</p>
+              </div>
+            </li>
+            <li>
+              <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                <use href="#i-calendar" />
+              </svg>
+              <div>
+                <h3>Calendar and insights</h3>
+                <p>See your writing month by month, and gentle patterns over time.</p>
+              </div>
+            </li>
+            <li>
+              <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                <use href="#i-archive" />
+              </svg>
+              <div>
+                <h3>Export and backups</h3>
+                <p>Encrypted backups, plus Markdown and PDF exports when you want them.</p>
+              </div>
+            </li>
+            <li>
+              <svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                <use href="#i-wifi-off" />
+              </svg>
+              <div>
+                <h3>Works offline</h3>
+                <p>Write anywhere. Changes sync to your Drive when you are back online.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="honest">
+        <div class="wrap">
+          <div class="honest">
+            <span class="honest-icon"
+              ><svg class="icon" width="24" height="24" aria-hidden="true" focusable="false">
+                <use href="#i-key" /></svg
+            ></span>
+            <h2 id="honest">An honest note</h2>
+            <blockquote>
+              <p>
+                If you lose your passphrase and recovery words, nobody can open your diary — not
+                even us.
+              </p>
+            </blockquote>
+            <p>
+              That is the other side of real privacy. When you create your diary, write your 24
+              recovery words on paper and keep them somewhere safe.
+            </p>
+            <p>
+              <a class="link-arrow" href="/support#forgot"
+                >What to do if you forget your passphrase<svg
+                  class="icon"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <use href="#i-arrow" /></svg
+              ></a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section final" aria-labelledby="start">
+        <div class="wrap">
+          <svg
+            class="sprig"
+            viewBox="0 0 140 60"
+            width="140"
+            height="60"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path class="wilt-stem" d="M8 46C40 50 70 44 132 16" />
+            <g transform="translate(40 47) rotate(200) scale(0.5)"><use href="#leaf" /></g>
+            <g transform="translate(66 43) rotate(50) scale(0.55)"><use href="#leaf" /></g>
+            <g transform="translate(94 34) rotate(215) scale(0.48)"><use href="#leaf" /></g>
+            <g transform="translate(118 23) rotate(40) scale(0.4)" class="young">
+              <use href="#leaf" />
+            </g>
+          </svg>
+          <h2 id="start">Start a diary that stays yours</h2>
+          <p>
+            Open the web app in your browser and create your diary in a minute. Free, with no ads
+            and nothing to install.
+          </p>
+          <div class="actions">
+            <a class="btn" href="https://web.vaultdiary.app"
+              >Open the web app
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#i-arrow" /></svg
+            ></a>
+            <span class="soon"
+              ><svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#i-phone" /></svg
+              >Coming soon to iPhone</span
+            >
+          </div>
+        </div>
       </section>
     </main>
 
     <footer class="site-footer">
       <div class="wrap">
-        <ul>
-          <li><a href="/privacy">Privacy</a></li>
-          <li><a href="/support">Support</a></li>
-          <li><a href="/terms">Terms</a></li>
-          <li><a href="mailto:vaultdiary.support@gmail.com">vaultdiary.support@gmail.com</a></li>
-        </ul>
-        <p>Vault Diary is made by Abey Joseph, an individual developer in Singapore.</p>
+        <div class="foot-brand">
+          <a class="brand" href="/"
+            ><svg
+              class="mark"
+              viewBox="0 0 32 32"
+              width="30"
+              height="30"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect class="mark-bg" width="32" height="32" rx="9" />
+              <g transform="rotate(-12 16 17)">
+                <path
+                  class="mark-leaf"
+                  d="M16 4.5C21.5 8.6 25.5 13 25.5 18.2C25.5 22.9 22 25.9 18.7 25.4C17.5 25.2 16.6 24.4 16 23.4C15.4 24.4 14.5 25.2 13.3 25.4C10 25.9 6.5 22.9 6.5 18.2C6.5 13 10.5 8.6 16 4.5Z"
+                />
+                <circle class="mark-hole" cx="16" cy="15.2" r="2.4" />
+                <path class="mark-hole" d="M14.9 16.4h2.2l.9 4.3h-4z" />
+                <path class="mark-vein" d="M16 23.4V27.6" />
+              </g></svg
+            ><span>Vault Diary</span></a
+          >
+          <p>A private diary, sealed on your own device. No server, no tracking, no ads.</p>
+        </div>
+        <nav aria-label="Footer">
+          <ul class="foot-links">
+            <li><a href="/privacy">Privacy</a></li>
+            <li><a href="/terms">Terms</a></li>
+            <li><a href="/support">Support</a></li>
+            <li><a href="https://web.vaultdiary.app">Web app</a></li>
+          </ul>
+        </nav>
+        <div class="foot-meta">
+          <p><a href="mailto:vaultdiary.support@gmail.com">vaultdiary.support@gmail.com</a></p>
+          <p>Made by Abey Joseph in Singapore · © 2026</p>
+        </div>
       </div>
     </footer>
   </body>
