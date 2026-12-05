@@ -1,4 +1,10 @@
-# Builds once, then deploys that same dist/ to Firebase Hosting (main) and GitHub Pages (backup).
+# Two things are deployed from this repository to Firebase Hosting (project vault-diary-513304),
+# each as a Hosting target (see firebase.json and .firebaserc):
+#   app     – the web app. Built once, then that same dist/ goes to Firebase Hosting (target "app")
+#             and GitHub Pages (backup).
+#   website – the static website in website/ (vaultdiary.app), target "website". No build step.
+# A push deploys only what it changed: website/ → website; anything else → app; firebase.json,
+# .firebaserc or this workflow → both. Running the workflow by hand deploys both.
 # Repository settings needed (see SETUP.md):
 #   Variables: GOOGLE_CLIENT_ID, FIREBASE_PROJECT_ID, READ_ONLY (optional, "true" or "false")
 #   Secret:    FIREBASE_SERVICE_ACCOUNT (JSON key of a service account with Firebase Hosting Admin)
@@ -19,7 +25,50 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+      website: ${{ steps.diff.outputs.website }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: diff
+        name: Which parts changed?
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          both() { echo "app=true" >> "$GITHUB_OUTPUT"; echo "website=true" >> "$GITHUB_OUTPUT"; echo "$1: deploying both"; }
+          case "$EVENT" in
+            push) base="$PUSH_BEFORE" ;;
+            pull_request) base="$PR_BASE" ;;
+            *) both "$EVENT"; exit 0 ;;
+          esac
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            both "no usable base commit"; exit 0
+          fi
+          files=$(git diff --name-only "$base" HEAD)
+          echo "Changed files:"; echo "$files"
+          app=false; website=false
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            case "$f" in
+              website/*) website=true ;;
+              firebase.json|.firebaserc|.github/workflows/deploy.yml) app=true; website=true ;;
+              *) app=true ;;
+            esac
+          done <<< "$files"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "website=$website" >> "$GITHUB_OUTPUT"
+          echo "app=$app website=$website"
+
   build:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -65,12 +114,21 @@ jobs:
         with:
           name: site
           path: dist
+      - name: Hosting targets in .firebaserc are set up for project vault-diary-513304 only
+        env:
+          PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: |
+          if [ "$PROJECT" != "vault-diary-513304" ]; then
+            echo "::error::Repository variable FIREBASE_PROJECT_ID is '$PROJECT', expected vault-diary-513304. Not deploying."
+            exit 1
+          fi
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: ${{ vars.FIREBASE_PROJECT_ID }}
           channelId: live
+          target: app
 
   deploy-pages:
     needs: build
@@ -85,3 +143,45 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  check-website:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Validate the website's HTML
+        run: npx --yes html-validate@11.25.0 website
+      - name: No external scripts, styles, fonts or images on the website
+        run: |
+          if grep -nE '<script|<iframe|src="https?:|url\(|@import' website/*.html website/assets/*.css; then
+            echo "::error::The website must not load scripts, frames or resources from other hosts."; exit 1
+          fi
+          if grep -nE '<link[^>]+href="https?:' website/*.html | grep -v 'rel="canonical"'; then
+            echo "::error::The website must not load styles or icons from other hosts."; exit 1
+          fi
+
+  deploy-website:
+    needs: check-website
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Hosting targets in .firebaserc are set up for project vault-diary-513304 only
+        env:
+          PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: |
+          if [ "$PROJECT" != "vault-diary-513304" ]; then
+            echo "::error::Repository variable FIREBASE_PROJECT_ID is '$PROJECT', expected vault-diary-513304. Not deploying."
+            exit 1
+          fi
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          channelId: live
+          target: website

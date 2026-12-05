@@ -1,1 +1,11 @@
-{ "projects": { "default": "your-firebase-project-id" } }
+{
+  "projects": { "default": "vault-diary-513304" },
+  "targets": {
+    "vault-diary-513304": {
+      "hosting": {
+        "app": ["vault-diary-513304"],
+        "website": ["vaultdiary-website"]
+      }
+    }
+  }
+}
