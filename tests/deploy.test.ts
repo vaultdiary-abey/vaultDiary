@@ -6,8 +6,10 @@ import { CSP } from '../csp.mjs'
 describe('Content Security Policy', () => {
   it('firebase.json sends the same CSP as the <meta> tag, plus frame-ancestors', () => {
     const fb = JSON.parse(readFileSync('firebase.json', 'utf8'))
+    // firebase.json has two Hosting targets: "app" (this app) and "website" (vaultdiary.app).
+    const app = fb.hosting.find((h: { target: string }) => h.target === 'app')
     for (const source of ['/', '/index.html']) {
-      const rule = fb.hosting.headers.find((h: { source: string }) => h.source === source)
+      const rule = app.headers.find((h: { source: string }) => h.source === source)
       const csp = rule.headers.find((h: { key: string }) => h.key === 'Content-Security-Policy')
       expect(csp.value).toBe(`${CSP}; frame-ancestors 'none'`)
     }
