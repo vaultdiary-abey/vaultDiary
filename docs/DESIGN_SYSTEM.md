@@ -164,3 +164,9 @@ desktop), the entry view and the editor. Calendar, Insights, Places, Settings, T
 unlock and setup screens, the attachment viewer and recorder still use their earlier styles,
 re-pointed at the tokens; they move fully onto the components in Stage B. The legacy names
 `--muted`, `--radius`, `--shadow-sm`, `--shadow`, `--shadow-lg` remain as aliases until then.
+
+## Decisions (confirmed after Stage A)
+
+- The phone editor is full screen: the tab bar is hidden while writing.
+- Calendar and Insights share one tab, with a segmented control to switch.
+- The darker light-mode Sage (`#356b4e`) and Clay (`#9e4a30`) accents stay.
