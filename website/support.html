@@ -9,225 +9,360 @@
       content="Help with Vault Diary: contact, frequently asked questions, forgotten passphrases and recovery words, deleting your data and removing Google access."
     />
     <link rel="canonical" href="https://vaultdiary.app/support" />
+    <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131416" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vault Diary" />
+    <meta property="og:title" content="Support · Vault Diary" />
+    <meta
+      property="og:description"
+      content="Help with Vault Diary: contact, frequently asked questions, forgotten passphrases and recovery words, deleting your data and removing Google access."
+    />
+    <meta property="og:url" content="https://vaultdiary.app/support" />
+    <meta property="og:image" content="https://vaultdiary.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The Vault Diary leaf mark beside a trailing pothos vine, on warm paper."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="stylesheet" href="/assets/site.v1.css" />
+    <link rel="stylesheet" href="/assets/site.v2.css" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="wrap">
+      <div class="wrap bar">
         <a class="brand" href="/"
-          ><img src="/favicon.svg" alt="" width="28" height="28" /> Vault Diary</a
+          ><svg
+            class="mark"
+            viewBox="0 0 32 32"
+            width="30"
+            height="30"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect class="mark-bg" width="32" height="32" rx="9" />
+            <g transform="rotate(-12 16 17)">
+              <path
+                class="mark-leaf"
+                d="M16 4.5C21.5 8.6 25.5 13 25.5 18.2C25.5 22.9 22 25.9 18.7 25.4C17.5 25.2 16.6 24.4 16 23.4C15.4 24.4 14.5 25.2 13.3 25.4C10 25.9 6.5 22.9 6.5 18.2C6.5 13 10.5 8.6 16 4.5Z"
+              />
+              <circle class="mark-hole" cx="16" cy="15.2" r="2.4" />
+              <path class="mark-hole" d="M14.9 16.4h2.2l.9 4.3h-4z" />
+              <path class="mark-vein" d="M16 23.4V27.6" />
+            </g></svg
+          ><span class="brand-name">Vault Diary</span></a
         >
         <nav class="site-nav" aria-label="Main">
           <ul>
-            <li><a href="/">Home</a></li>
             <li><a href="/privacy">Privacy</a></li>
             <li><a href="/support" aria-current="page">Support</a></li>
-            <li><a href="/terms">Terms</a></li>
           </ul>
         </nav>
+        <a class="btn btn-small head-cta" href="https://web.vaultdiary.app"
+          ><span class="wide-only">Open the web app</span
+          ><span class="narrow-only">Web app</span></a
+        >
       </div>
     </header>
 
-    <main id="main" class="wrap">
-      <h1>Support</h1>
+    <main id="main" class="page">
+      <div class="wrap">
+        <div class="doc">
+          <div class="doc-head">
+            <h1>Support</h1>
+          </div>
+          <nav class="chips" aria-label="On this page">
+            <ul>
+              <li><a href="#contact">Contact</a></li>
+              <li><a href="#faq">Frequently asked questions</a></li>
+              <li><a href="#delete">Delete your data</a></li>
+              <li><a href="#revoke">Remove Google access</a></li>
+            </ul>
+          </nav>
+          <div class="prose">
+            <h2 id="contact">Contact</h2>
+            <p>
+              Email <a href="mailto:vaultdiary.support@gmail.com">vaultdiary.support@gmail.com</a>.
+              Vault Diary is made by one person, so replies may take a few days.
+            </p>
+            <p class="note">
+              Never send your passphrase, your recovery words or your diary files. We will never ask
+              for them, and we couldn't use them to help you anyway.
+            </p>
 
-      <h2 id="contact">Contact</h2>
-      <p>
-        Email <a href="mailto:vaultdiary.support@gmail.com">vaultdiary.support@gmail.com</a>. Vault
-        Diary is made by one person, so replies may take a few days.
-      </p>
-      <p class="note">
-        Never send your passphrase, your recovery words or your diary files. We will never ask for
-        them, and we couldn't use them to help you anyway.
-      </p>
+            <h2 id="faq">Frequently asked questions</h2>
+            <div class="faq">
+              <details id="forgot" open>
+                <summary>I forgot my passphrase</summary>
+                <div class="answer">
+                  <p>
+                    We can't recover it, and nobody else can either: not us, not Google, not Apple.
+                    We never have your passphrase, and there is no reset by email. This is what
+                    keeps your diary private.
+                  </p>
+                  <p><strong>If you have your 24 recovery words</strong>, you can get back in:</p>
+                  <ol>
+                    <li>
+                      On the unlock screen, choose to use your recovery words instead of the
+                      passphrase.
+                    </li>
+                    <li>
+                      Enter the 24 words. Capital letters don't matter, and the first four letters
+                      of each word are enough.
+                    </li>
+                    <li>Choose a new passphrase.</li>
+                  </ol>
+                  <p>
+                    Your entries and attachments are not changed. If your diary syncs with Google
+                    Drive, the new passphrase reaches your other devices the next time they sync.
+                  </p>
+                  <p>
+                    <strong>If Face ID is on</strong> in the iPhone app, you can still open your
+                    diary with Face ID on that iPhone. Changing the passphrase needs the current
+                    passphrase or your recovery words, so set a new passphrase with your recovery
+                    words as soon as you can.
+                  </p>
+                  <p>
+                    <strong>If you have lost both your passphrase and your recovery words</strong>,
+                    the diary cannot be opened by anyone. We are sorry: this is the trade-off of
+                    end-to-end encryption, and there is no way around it.
+                  </p>
+                </div>
+              </details>
+              <details id="recovery-words">
+                <summary>What are the recovery words, and where are mine?</summary>
+                <div class="answer">
+                  <p>
+                    When you create your diary, the app shows 24 words once, and asks you to confirm
+                    three of them before the diary is made. They are a second key to your diary. You
+                    can save or print a recovery sheet at that moment. The app never stores the
+                    words and never copies them to the clipboard, so it can't show them to you again
+                    later.
+                  </p>
+                  <p>
+                    Keep them on paper, somewhere safe and separate from your devices. Anyone who
+                    has them can open your diary. They work in both the iPhone app and the web app,
+                    and in the offline recovery tool.
+                  </p>
+                </div>
+              </details>
+              <details id="read">
+                <summary>Can you read my diary?</summary>
+                <div class="answer">
+                  <p>
+                    No. Your diary is encrypted on your device with keys only you hold, and it is
+                    never sent to us. There is no Vault Diary server. See the
+                    <a href="/privacy">privacy policy</a>.
+                  </p>
+                </div>
+              </details>
+              <details id="google-account">
+                <summary>Do I need a Google account?</summary>
+                <div class="answer">
+                  <p>
+                    For the web app, yes: it keeps your diary in your own Google Drive. The iPhone
+                    app can keep your diary only on your iPhone, with no account at all, or in your
+                    Google Drive so you can also use it on the web or another iPhone. Either way,
+                    the app can only see the files it created in your Drive.
+                  </p>
+                </div>
+              </details>
+              <details id="both">
+                <summary>Can I use the iPhone app and the web app together?</summary>
+                <div class="answer">
+                  <p>
+                    Yes, if your diary is in Google Drive. Sign in with the same Google account in
+                    both and unlock with the same passphrase. Passkeys added in the web app can't be
+                    used in the iPhone app yet; use your passphrase or Face ID there.
+                  </p>
+                </div>
+              </details>
+              <details id="iphone">
+                <summary>When is the iPhone app available?</summary>
+                <div class="answer">
+                  <p>
+                    Soon, free on the App Store. It will need iOS 26 or later and is designed for
+                    iPhone only. It is in English. Until then, you can use the
+                    <a href="https://web.vaultdiary.app">web app</a>.
+                  </p>
+                </div>
+              </details>
+              <details id="cost">
+                <summary>How much does it cost?</summary>
+                <div class="answer">
+                  <p>Nothing. There are no in-app purchases, subscriptions or ads.</p>
+                </div>
+              </details>
+              <details id="offline">
+                <summary>Does it work offline?</summary>
+                <div class="answer">
+                  <p>
+                    Yes. If you use Google Drive, changes wait on your device and sync when you are
+                    back online.
+                  </p>
+                </div>
+              </details>
+              <details id="lock">
+                <summary>When does my diary lock?</summary>
+                <div class="answer">
+                  <p>
+                    On iPhone, it locks after a period of no use, when you leave the app for longer
+                    than a time you choose, and by default when you lock your iPhone. Face ID or
+                    your passphrase is always needed after the app is closed or the iPhone restarts.
+                    In the web app, it locks after a period of no use that you choose, or when you
+                    close it. You can also lock it yourself at any time.
+                  </p>
+                </div>
+              </details>
+              <details id="backup">
+                <summary>How do I back up my diary?</summary>
+                <div class="answer">
+                  <ul>
+                    <li>If you use Google Drive, your diary is already kept there, encrypted.</li>
+                    <li>
+                      If you keep your diary only on your iPhone, it is included, encrypted, in your
+                      iPhone's iCloud or computer backups.
+                    </li>
+                    <li>
+                      Both apps can also save an encrypted backup file. You can open it without
+                      either app using the offline recovery tool (a single web page that works with
+                      no internet connection), together with your passphrase or recovery words.
+                    </li>
+                  </ul>
+                </div>
+              </details>
+              <details id="exports">
+                <summary>Are exports encrypted?</summary>
+                <div class="answer">
+                  <p>
+                    Encrypted backups are. Markdown and PDF exports are not: anyone who gets the
+                    file can read it. The apps warn you before making them. Delete them when you are
+                    done.
+                  </p>
+                </div>
+              </details>
+              <details id="silent">
+                <summary>Why do videos play sound when my iPhone is on Silent?</summary>
+                <div class="answer">
+                  <p>
+                    Like the Photos app, Vault Diary plays the sound of videos and voice notes you
+                    choose to play, even in Silent mode. Use the volume buttons to turn it down.
+                  </p>
+                </div>
+              </details>
+              <details id="security">
+                <summary>I found a security problem</summary>
+                <div class="answer">
+                  <p>
+                    Thank you. Please email
+                    <a href="mailto:vaultdiary.support@gmail.com">vaultdiary.support@gmail.com</a>
+                    with the details rather than posting them publicly.
+                  </p>
+                </div>
+              </details>
+            </div>
+            <h2 id="delete">How to delete your data</h2>
+            <p>We hold none of your data, so deleting it is entirely in your hands.</p>
+            <h3>iPhone app</h3>
+            <ul>
+              <li>
+                <strong>Delete everywhere:</strong> Settings → Danger zone → Delete this diary. Type
+                DELETE and your passphrase. A synced diary's <code>VaultDiary</code> folder is moved
+                to your Google Drive trash (Google empties it after 30 days, or you can empty it
+                now).
+              </li>
+              <li>
+                <strong>Remove from this iPhone only:</strong> for a synced diary, removes the copy
+                on this iPhone and keeps the one in Google Drive.
+              </li>
+              <li>
+                <strong>Deleting the app</strong> removes the diary stored on the iPhone. It stays
+                in older iPhone backups until those are replaced.
+              </li>
+            </ul>
+            <h3>Web app</h3>
+            <ul>
+              <li>
+                Settings → Remove vault from this device deletes the browser's copy and signs out of
+                Google. Your diary stays in Google Drive.
+              </li>
+            </ul>
+            <h3>Google Drive</h3>
+            <ul>
+              <li>
+                In <a href="https://drive.google.com">Google Drive</a>, delete the
+                <code>VaultDiary</code> folder, then empty the trash. This deletes the diary for
+                good, for both apps.
+              </li>
+            </ul>
 
-      <h2 id="faq">Frequently asked questions</h2>
-
-      <h3 id="forgot">I forgot my passphrase</h3>
-      <p>
-        We can't recover it, and nobody else can either: not us, not Google, not Apple. We never
-        have your passphrase, and there is no reset by email. This is what keeps your diary private.
-      </p>
-      <p><strong>If you have your 24 recovery words</strong>, you can get back in:</p>
-      <ol>
-        <li>On the unlock screen, choose to use your recovery words instead of the passphrase.</li>
-        <li>
-          Enter the 24 words. Capital letters don't matter, and the first four letters of each word
-          are enough.
-        </li>
-        <li>Choose a new passphrase.</li>
-      </ol>
-      <p>
-        Your entries and attachments are not changed. If your diary syncs with Google Drive, the new
-        passphrase reaches your other devices the next time they sync.
-      </p>
-      <p>
-        <strong>If Face ID is on</strong> in the iPhone app, you can still open your diary with Face
-        ID on that iPhone. Changing the passphrase needs the current passphrase or your recovery
-        words, so set a new passphrase with your recovery words as soon as you can.
-      </p>
-      <p>
-        <strong>If you have lost both your passphrase and your recovery words</strong>, the diary
-        cannot be opened by anyone. We are sorry: this is the trade-off of end-to-end encryption,
-        and there is no way around it.
-      </p>
-
-      <h3 id="recovery-words">What are the recovery words, and where are mine?</h3>
-      <p>
-        When you create your diary, the app shows 24 words once, and asks you to confirm three of
-        them before the diary is made. They are a second key to your diary. You can save or print a
-        recovery sheet at that moment. The app never stores the words and never copies them to the
-        clipboard, so it can't show them to you again later.
-      </p>
-      <p>
-        Keep them on paper, somewhere safe and separate from your devices. Anyone who has them can
-        open your diary. They work in both the iPhone app and the web app, and in the offline
-        recovery tool.
-      </p>
-
-      <h3 id="read">Can you read my diary?</h3>
-      <p>
-        No. Your diary is encrypted on your device with keys only you hold, and it is never sent to
-        us. There is no Vault Diary server. See the <a href="/privacy">privacy policy</a>.
-      </p>
-
-      <h3 id="google-account">Do I need a Google account?</h3>
-      <p>
-        For the web app, yes: it keeps your diary in your own Google Drive. The iPhone app can keep
-        your diary only on your iPhone, with no account at all, or in your Google Drive so you can
-        also use it on the web or another iPhone. Either way, the app can only see the files it
-        created in your Drive.
-      </p>
-
-      <h3 id="both">Can I use the iPhone app and the web app together?</h3>
-      <p>
-        Yes, if your diary is in Google Drive. Sign in with the same Google account in both and
-        unlock with the same passphrase. Passkeys added in the web app can't be used in the iPhone
-        app yet; use your passphrase or Face ID there.
-      </p>
-
-      <h3 id="iphone">When is the iPhone app available?</h3>
-      <p>
-        Soon, free on the App Store. It will need iOS 26 or later and is designed for iPhone only.
-        It is in English. Until then, you can use the
-        <a href="https://web.vaultdiary.app">web app</a>.
-      </p>
-
-      <h3 id="cost">How much does it cost?</h3>
-      <p>Nothing. There are no in-app purchases, subscriptions or ads.</p>
-
-      <h3 id="offline">Does it work offline?</h3>
-      <p>
-        Yes. If you use Google Drive, changes wait on your device and sync when you are back online.
-      </p>
-
-      <h3 id="lock">When does my diary lock?</h3>
-      <p>
-        On iPhone, it locks after a period of no use, when you leave the app for longer than a time
-        you choose, and by default when you lock your iPhone. Face ID or your passphrase is always
-        needed after the app is closed or the iPhone restarts. In the web app, it locks after a
-        period of no use that you choose, or when you close it. You can also lock it yourself at any
-        time.
-      </p>
-
-      <h3 id="backup">How do I back up my diary?</h3>
-      <ul>
-        <li>If you use Google Drive, your diary is already kept there, encrypted.</li>
-        <li>
-          If you keep your diary only on your iPhone, it is included, encrypted, in your iPhone's
-          iCloud or computer backups.
-        </li>
-        <li>
-          Both apps can also save an encrypted backup file. You can open it without either app using
-          the offline recovery tool (a single web page that works with no internet connection),
-          together with your passphrase or recovery words.
-        </li>
-      </ul>
-
-      <h3 id="exports">Are exports encrypted?</h3>
-      <p>
-        Encrypted backups are. Markdown and PDF exports are not: anyone who gets the file can read
-        it. The apps warn you before making them. Delete them when you are done.
-      </p>
-
-      <h3 id="silent">Why do videos play sound when my iPhone is on Silent?</h3>
-      <p>
-        Like the Photos app, Vault Diary plays the sound of videos and voice notes you choose to
-        play, even in Silent mode. Use the volume buttons to turn it down.
-      </p>
-
-      <h3 id="security">I found a security problem</h3>
-      <p>
-        Thank you. Please email
-        <a href="mailto:vaultdiary.support@gmail.com">vaultdiary.support@gmail.com</a> with the
-        details rather than posting them publicly.
-      </p>
-
-      <h2 id="delete">How to delete your data</h2>
-      <p>We hold none of your data, so deleting it is entirely in your hands.</p>
-      <h3>iPhone app</h3>
-      <ul>
-        <li>
-          <strong>Delete everywhere:</strong> Settings → Danger zone → Delete this diary. Type
-          DELETE and your passphrase. A synced diary's <code>VaultDiary</code> folder is moved to
-          your Google Drive trash (Google empties it after 30 days, or you can empty it now).
-        </li>
-        <li>
-          <strong>Remove from this iPhone only:</strong> for a synced diary, removes the copy on
-          this iPhone and keeps the one in Google Drive.
-        </li>
-        <li>
-          <strong>Deleting the app</strong> removes the diary stored on the iPhone. It stays in
-          older iPhone backups until those are replaced.
-        </li>
-      </ul>
-      <h3>Web app</h3>
-      <ul>
-        <li>
-          Settings → Remove vault from this device deletes the browser's copy and signs out of
-          Google. Your diary stays in Google Drive.
-        </li>
-      </ul>
-      <h3>Google Drive</h3>
-      <ul>
-        <li>
-          In <a href="https://drive.google.com">Google Drive</a>, delete the
-          <code>VaultDiary</code> folder, then empty the trash. This deletes the diary for good, for
-          both apps.
-        </li>
-      </ul>
-
-      <h2 id="revoke">How to remove Vault Diary's access to Google</h2>
-      <ul>
-        <li>
-          <strong>In the iPhone app:</strong> Settings → Disconnect Google. This signs out and asks
-          Google to remove the app's access. Your diary stays on the iPhone, and the copy in Drive
-          stays there. If some changes haven't been uploaded yet, the app warns you first.
-        </li>
-        <li>
-          <strong>From your Google account</strong> (works for both apps, from any device): go to
-          <a href="https://myaccount.google.com/connections">myaccount.google.com</a> → Security →
-          Your connections to third-party apps and services → Vault Diary → Delete all connections.
-        </li>
-      </ul>
-      <p>
-        Removing access does not delete your diary from Google Drive. Delete the
-        <code>VaultDiary</code> folder as well if you want it gone.
-      </p>
+            <h2 id="revoke">How to remove Vault Diary's access to Google</h2>
+            <ul>
+              <li>
+                <strong>In the iPhone app:</strong> Settings → Disconnect Google. This signs out and
+                asks Google to remove the app's access. Your diary stays on the iPhone, and the copy
+                in Drive stays there. If some changes haven't been uploaded yet, the app warns you
+                first.
+              </li>
+              <li>
+                <strong>From your Google account</strong> (works for both apps, from any device): go
+                to <a href="https://myaccount.google.com/connections">myaccount.google.com</a> →
+                Security → Your connections to third-party apps and services → Vault Diary → Delete
+                all connections.
+              </li>
+            </ul>
+            <p>
+              Removing access does not delete your diary from Google Drive. Delete the
+              <code>VaultDiary</code> folder as well if you want it gone.
+            </p>
+          </div>
+        </div>
+      </div>
     </main>
 
     <footer class="site-footer">
       <div class="wrap">
-        <ul>
-          <li><a href="/">Home</a></li>
-          <li><a href="/privacy">Privacy</a></li>
-          <li><a href="/terms">Terms</a></li>
-          <li><a href="mailto:vaultdiary.support@gmail.com">vaultdiary.support@gmail.com</a></li>
-        </ul>
-        <p>Vault Diary is made by Abey Joseph, an individual developer in Singapore.</p>
+        <div class="foot-brand">
+          <a class="brand" href="/"
+            ><svg
+              class="mark"
+              viewBox="0 0 32 32"
+              width="30"
+              height="30"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect class="mark-bg" width="32" height="32" rx="9" />
+              <g transform="rotate(-12 16 17)">
+                <path
+                  class="mark-leaf"
+                  d="M16 4.5C21.5 8.6 25.5 13 25.5 18.2C25.5 22.9 22 25.9 18.7 25.4C17.5 25.2 16.6 24.4 16 23.4C15.4 24.4 14.5 25.2 13.3 25.4C10 25.9 6.5 22.9 6.5 18.2C6.5 13 10.5 8.6 16 4.5Z"
+                />
+                <circle class="mark-hole" cx="16" cy="15.2" r="2.4" />
+                <path class="mark-hole" d="M14.9 16.4h2.2l.9 4.3h-4z" />
+                <path class="mark-vein" d="M16 23.4V27.6" />
+              </g></svg
+            ><span>Vault Diary</span></a
+          >
+          <p>A private diary, sealed on your own device. No server, no tracking, no ads.</p>
+        </div>
+        <nav aria-label="Footer">
+          <ul class="foot-links">
+            <li><a href="/privacy">Privacy</a></li>
+            <li><a href="/terms">Terms</a></li>
+            <li><a href="/support" aria-current="page">Support</a></li>
+            <li><a href="https://web.vaultdiary.app">Web app</a></li>
+          </ul>
+        </nav>
+        <div class="foot-meta">
+          <p><a href="mailto:vaultdiary.support@gmail.com">vaultdiary.support@gmail.com</a></p>
+          <p>Made by Abey Joseph in Singapore · © 2026</p>
+        </div>
       </div>
     </footer>
   </body>

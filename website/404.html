@@ -5,47 +5,177 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Page not found · Vault Diary</title>
     <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131416" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="stylesheet" href="/assets/site.v1.css" />
+    <link rel="stylesheet" href="/assets/site.v2.css" />
   </head>
   <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <defs>
+        <g id="leaf">
+          <path class="leaf-stalk" d="M0 0L9 0" />
+          <path
+            class="leaf-blade"
+            d="M9 0C3.5 -7.5 6 -17 18 -16.5C31 -16 42 -7.5 52 0C42 7.5 31 16 18 16.5C6 17 3.5 7.5 9 0Z"
+          />
+          <path class="leaf-rib" d="M10 0Q30 -1 48 0" />
+          <ellipse
+            class="leaf-fleck"
+            cx="20"
+            cy="-9.5"
+            rx="3.2"
+            ry="1.5"
+            transform="rotate(-12 20 -9.5)"
+          />
+          <ellipse
+            class="leaf-fleck"
+            cx="29"
+            cy="-5.5"
+            rx="2.4"
+            ry="1.2"
+            transform="rotate(-8 29 -5.5)"
+          />
+          <ellipse class="leaf-fleck" cx="15" cy="-4" rx="1.6" ry="1" />
+          <ellipse
+            class="leaf-fleck"
+            cx="17"
+            cy="8.5"
+            rx="2.8"
+            ry="1.4"
+            transform="rotate(14 17 8.5)"
+          />
+          <ellipse
+            class="leaf-fleck"
+            cx="27.5"
+            cy="9.5"
+            rx="3.2"
+            ry="1.5"
+            transform="rotate(10 27.5 9.5)"
+          />
+          <ellipse
+            class="leaf-fleck"
+            cx="37"
+            cy="4.2"
+            rx="2.2"
+            ry="1.1"
+            transform="rotate(8 37 4.2)"
+          />
+          <ellipse class="leaf-fleck" cx="38" cy="-4.5" rx="1.7" ry="0.9" />
+          <ellipse class="leaf-fleck" cx="24" cy="3" rx="1.4" ry="0.9" />
+          <ellipse class="leaf-fleck" cx="11.5" cy="-10" rx="1.3" ry="0.8" />
+        </g>
+      </defs>
+    </svg>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="wrap">
+      <div class="wrap bar">
         <a class="brand" href="/"
-          ><img src="/favicon.svg" alt="" width="28" height="28" /> Vault Diary</a
+          ><svg
+            class="mark"
+            viewBox="0 0 32 32"
+            width="30"
+            height="30"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect class="mark-bg" width="32" height="32" rx="9" />
+            <g transform="rotate(-12 16 17)">
+              <path
+                class="mark-leaf"
+                d="M16 4.5C21.5 8.6 25.5 13 25.5 18.2C25.5 22.9 22 25.9 18.7 25.4C17.5 25.2 16.6 24.4 16 23.4C15.4 24.4 14.5 25.2 13.3 25.4C10 25.9 6.5 22.9 6.5 18.2C6.5 13 10.5 8.6 16 4.5Z"
+              />
+              <circle class="mark-hole" cx="16" cy="15.2" r="2.4" />
+              <path class="mark-hole" d="M14.9 16.4h2.2l.9 4.3h-4z" />
+              <path class="mark-vein" d="M16 23.4V27.6" />
+            </g></svg
+          ><span class="brand-name">Vault Diary</span></a
         >
         <nav class="site-nav" aria-label="Main">
           <ul>
-            <li><a href="/">Home</a></li>
             <li><a href="/privacy">Privacy</a></li>
             <li><a href="/support">Support</a></li>
-            <li><a href="/terms">Terms</a></li>
           </ul>
         </nav>
+        <a class="btn btn-small head-cta" href="https://web.vaultdiary.app"
+          ><span class="wide-only">Open the web app</span
+          ><span class="narrow-only">Web app</span></a
+        >
       </div>
     </header>
 
-    <main id="main" class="wrap">
-      <h1>Page not found</h1>
-      <p class="lead">Sorry, there is no page at this address.</p>
-      <p>
-        Looking for your diary? Open the
-        <a href="https://web.vaultdiary.app">Vault Diary web app</a>. Or go to the
-        <a href="/">home page</a>.
-      </p>
+    <main id="main" class="page">
+      <div class="wrap lost">
+        <svg viewBox="0 0 200 170" width="200" height="170" aria-hidden="true" focusable="false">
+          <path class="ground" d="M20 158H180" />
+          <path class="wilt-stem" d="M100 116C100 80 108 58 128 50C146 44 154 62 150 84" />
+          <path class="wilt-stem" d="M101 96C92 84 78 82 70 92" />
+          <g transform="translate(150 84) rotate(98) scale(0.72)" class="wilted">
+            <use href="#leaf" />
+          </g>
+          <g transform="translate(70 92) rotate(118) scale(0.55)" class="wilted">
+            <use href="#leaf" />
+          </g>
+          <g transform="translate(150 156) rotate(-8) scale(0.5)" class="fallen">
+            <use href="#leaf" />
+          </g>
+          <path class="pot" d="M70 120h60l-7 38H77z" />
+          <rect class="pot-rim" x="64" y="112" width="72" height="12" rx="4" />
+          <path class="soil" d="M68 113h64v3H68z" />
+        </svg>
+        <h1>Page not found</h1>
+        <p class="lead">Sorry, there is no page at this address.</p>
+        <p>
+          Looking for your diary? Open the
+          <a href="https://web.vaultdiary.app">Vault Diary web app</a>. Or go to the
+          <a href="/">home page</a>.
+        </p>
+        <div class="actions">
+          <a class="btn" href="/">Back to the home page</a>
+        </div>
+      </div>
     </main>
 
     <footer class="site-footer">
       <div class="wrap">
-        <ul>
-          <li><a href="/privacy">Privacy</a></li>
-          <li><a href="/support">Support</a></li>
-          <li><a href="/terms">Terms</a></li>
-          <li><a href="mailto:vaultdiary.support@gmail.com">vaultdiary.support@gmail.com</a></li>
-        </ul>
-        <p>Vault Diary is made by Abey Joseph, an individual developer in Singapore.</p>
+        <div class="foot-brand">
+          <a class="brand" href="/"
+            ><svg
+              class="mark"
+              viewBox="0 0 32 32"
+              width="30"
+              height="30"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect class="mark-bg" width="32" height="32" rx="9" />
+              <g transform="rotate(-12 16 17)">
+                <path
+                  class="mark-leaf"
+                  d="M16 4.5C21.5 8.6 25.5 13 25.5 18.2C25.5 22.9 22 25.9 18.7 25.4C17.5 25.2 16.6 24.4 16 23.4C15.4 24.4 14.5 25.2 13.3 25.4C10 25.9 6.5 22.9 6.5 18.2C6.5 13 10.5 8.6 16 4.5Z"
+                />
+                <circle class="mark-hole" cx="16" cy="15.2" r="2.4" />
+                <path class="mark-hole" d="M14.9 16.4h2.2l.9 4.3h-4z" />
+                <path class="mark-vein" d="M16 23.4V27.6" />
+              </g></svg
+            ><span>Vault Diary</span></a
+          >
+          <p>A private diary, sealed on your own device. No server, no tracking, no ads.</p>
+        </div>
+        <nav aria-label="Footer">
+          <ul class="foot-links">
+            <li><a href="/privacy">Privacy</a></li>
+            <li><a href="/terms">Terms</a></li>
+            <li><a href="/support">Support</a></li>
+            <li><a href="https://web.vaultdiary.app">Web app</a></li>
+          </ul>
+        </nav>
+        <div class="foot-meta">
+          <p><a href="mailto:vaultdiary.support@gmail.com">vaultdiary.support@gmail.com</a></p>
+          <p>Made by Abey Joseph in Singapore · © 2026</p>
+        </div>
       </div>
     </footer>
   </body>

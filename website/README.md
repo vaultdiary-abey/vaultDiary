@@ -25,11 +25,25 @@ Firebase Hosting site.
 
 ## Editing
 
-- **CSS is cached for a year.** When you change it, copy `assets/site.v1.css` to
-  `assets/site.v2.css`, edit the new file, update the `<link>` in every page, and delete the old
+- **CSS is cached for a year.** When you change it, copy `assets/site.v2.css` to
+  `assets/site.v3.css`, edit the new file, update the `<link>` in every page, and delete the old
   file. Otherwise visitors keep the old styles.
+- The CSP allows only `/assets/*.css` for styles: no `style="…"` attributes, no `<style>`
+  elements and no `url()` in CSS (CI also rejects `url(`, even in comments). Colours inside inline
+  SVG come from classes in the stylesheet.
+- Icons and the pothos leaf are inline SVG: a hidden "sprite" `<svg>` at the top of `<body>`
+  defines `<symbol id="i-…">` icons and the `#leaf` drawing, used with `<use href="#…">`. Leaf
+  colours pass into `<use>` through CSS custom properties (`--blade`), not selectors.
+- Motion (the vine growing, the sealed page unsealing) is only enabled under
+  `prefers-reduced-motion: no-preference`. The header settles into a compact bar using
+  scroll-driven animations where supported; its height + bottom margin stay constant so nothing
+  below it moves.
 - Header and footer are repeated in each page (no build step). Change all five pages together.
-- When the privacy policy or terms change, update their "Last updated" date.
+- When the privacy policy or terms change, update their "Last updated" date. Their wording is
+  relied on for Google OAuth verification: change layout freely, words only deliberately.
+- Icons: `favicon.svg` (source of the logo mark), `favicon-96.png`, `apple-touch-icon.png`
+  (180×180, full bleed) and `og-image.png` (1200×630, for link previews). If the mark changes,
+  re-render the PNGs from the SVG.
 - Format with `npx prettier --write website` (CI checks formatting).
 
 ## Checks
@@ -40,6 +54,10 @@ npx firebase-tools emulators:start --only hosting --project vault-diary-513304
 ```
 
 The emulator serves the website at http://127.0.0.1:5005 (and the web app's `dist/` at :5000).
+
+Lighthouse scores 100 on Performance, Accessibility and Best Practices, and 92 on SEO only because
+its robots.txt check fetches the file from inside the page, which the strict CSP (no
+`connect-src`) blocks. Search engines fetch robots.txt directly and are not affected.
 
 ## Deploying
 
