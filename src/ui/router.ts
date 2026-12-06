@@ -113,3 +113,27 @@ export function useRoute(): Route {
   const hash = useSyncExternalStore(subscribe, () => location.hash)
   return parseRoute(hash)
 }
+
+// In-app history depth, so a "back" button can use history.back() when it stays in the app.
+let depth = 0
+if (typeof window !== 'undefined') window.addEventListener('hashchange', () => depth++)
+
+/** Goes back within the app, or to `fallback` when the page was opened directly. */
+export function goBack(fallback: Route): void {
+  if (depth > 0 && history.length > 1) history.back()
+  else navigate(fallback, true)
+}
+
+/** The Timeline filter last shown, so the desktop list beside an open entry keeps it. */
+let lastList: { tag: string | null; place: string | null } = { tag: null, place: null }
+function trackList() {
+  const r = parseRoute(location.hash)
+  if (r.name === 'timeline') lastList = { tag: r.tag, place: r.place ?? null }
+}
+if (typeof window !== 'undefined') {
+  trackList()
+  window.addEventListener('hashchange', trackList)
+}
+export function lastTimelineFilter(): { tag: string | null; place: string | null } {
+  return lastList
+}

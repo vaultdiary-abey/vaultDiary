@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { VaultSession } from '../../core/session'
 import { formatBytes, saveBlob } from '../../lib/download'
-import { formatDay, formatTime, today } from '../../lib/dates'
+import { formatDay, formatTime, parseDate, today } from '../../lib/dates'
 import { renderMarkdown } from '../../lib/markdown'
 import {
   defaultTitle,
@@ -19,9 +19,22 @@ import { RecordSheet, type RecordMode } from '../RecordSheet'
 import { Thumb } from '../Thumb'
 import { TagEditor } from '../TagEditor'
 import { tagCounts } from '../../model/tags'
-import { ErrorNote, ProgressBar } from '../components'
+import {
+  Banner,
+  Chip,
+  EmptyState,
+  ErrorNote,
+  IconButton,
+  PageBar,
+  Popover,
+  ProgressBar,
+} from '../components'
+import { toast } from '../toast'
+import { Icon } from '../icons'
+import { modKey, SAVE_EVENT } from '../shortcuts'
+import { useWide } from '../useMedia'
 import { useController } from '../controllerContext'
-import { href, navigate } from '../router'
+import { goBack, href, navigate } from '../router'
 import { LocationChip, LocationSheet } from '../Location'
 import {
   geolocationAvailable,
@@ -90,15 +103,16 @@ export function EntryPage({ id, edit }: { id: string; edit: boolean }) {
 
   if (!entry) {
     return (
-      <div className="page">
-        {summary ? (
-          <p className="empty">This entry is still downloading from Google Drive…</p>
-        ) : (
-          <p className="empty">This entry doesn't exist (it may have been deleted).</p>
-        )}
-        <p className="center">
-          <a href={href({ name: 'day', date: null })}>Back to today</a>
-        </p>
+      <div className="doc">
+        <EmptyState
+          icon={summary ? 'sync' : 'alert'}
+          title={
+            summary
+              ? 'This entry is still downloading from Google Drive…'
+              : "This entry doesn't exist (it may have been deleted)."
+          }
+          action={<a href={href({ name: 'day', date: null })}>Back to today</a>}
+        />
       </div>
     )
   }
@@ -152,7 +166,7 @@ function AttachmentList(props: { attachments: Attachment[]; onRemove?: (a: Attac
   const [viewing, setViewing] = useState<Attachment | null>(null)
   if (!props.attachments.length) return null
   return (
-    <div className="attachments">
+    <section className="attachments" id="attachments" aria-label="Attachments">
       {viewing && <AttachmentViewer attachment={viewing} onClose={() => setViewing(null)} />}
       <ul>
         {props.attachments.map((a) => (
@@ -175,26 +189,55 @@ function AttachmentList(props: { attachments: Attachment[]; onRemove?: (a: Attac
               {a.fileId in progress ? (
                 <ProgressBar value={progress[a.fileId]} max={1} />
               ) : (
-                <button className="ghost small" onClick={() => void download(a)}>
-                  Download
-                </button>
+                <IconButton icon="download" label="Download" onClick={() => void download(a)} />
               )}
               {props.onRemove && (
-                <button className="ghost small danger" onClick={() => props.onRemove?.(a)}>
-                  Remove
-                </button>
+                <IconButton
+                  icon="trash"
+                  label="Remove"
+                  className="danger"
+                  onClick={() => props.onRemove?.(a)}
+                />
               )}
             </div>
           </li>
         ))}
       </ul>
       <ErrorNote message={error} onClose={clearError} />
-    </div>
+    </section>
+  )
+}
+
+function shortDate(date: string): string {
+  return parseDate(date).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: date.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric',
+  })
+}
+
+/** The count chip: jumps to the attachments below the text. */
+function AttachmentChip({ n }: { n: number }) {
+  if (!n) return null
+  return (
+    <Chip
+      icon="paperclip"
+      onClick={() =>
+        document
+          .getElementById('attachments')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+      label={`${n} ${n === 1 ? 'attachment' : 'attachments'}`}
+    >
+      {n}
+    </Chip>
   )
 }
 
 function EntryView({ entry }: { entry: Entry }) {
   const c = useController()
+  const wide = useWide()
   const [locOpen, setLocOpen] = useState(false)
   const mood = MOODS.find((m) => m.value === entry.mood)
   /** Changing the place of a saved entry; its date stays as it is. */
@@ -210,61 +253,112 @@ function EntryView({ entry }: { entry: Entry }) {
   const remove = async () => {
     if (!confirm('Delete this entry and its attachments? This cannot be undone in the app.')) return
     await c.session?.remove(entry.id)
-    navigate({ name: 'day', date: entry.date }, true)
+    toast('Entry deleted')
+    if (wide) navigate({ name: 'timeline', tag: null }, true)
+    else navigate({ name: 'day', date: entry.date }, true)
   }
   return (
-    <article className="page entry-view">
-      <p className="muted">
-        <a href={href({ name: 'day', date: entry.date })}>{formatDay(entry.date)}</a> ·{' '}
-        {formatTime(entry.createdAt)}
-        {mood && (
-          <span className="mood" title={mood.label}>
-            {' '}
-            {mood.emoji}
-          </span>
-        )}
-      </p>
-      <div className="loc-line">
-        <LocationChip
-          location={entry.location}
-          onEdit={c.readOnly ? undefined : () => setLocOpen(true)}
-        />
-      </div>
-      {locOpen && (
-        <LocationSheet
-          location={entry.location}
-          onChange={setLocation}
-          onClose={() => setLocOpen(false)}
-        />
-      )}
-      <h1>{displayTitle(entry)}</h1>
-      {entry.tags.length > 0 && (
-        <div className="tag-line">
+    <>
+      <PageBar
+        inline={wide}
+        heading={false}
+        leading={
+          wide ? (
+            <IconButton
+              icon="close"
+              label="Close"
+              shortcut="Esc"
+              href={href({ name: 'timeline', tag: null })}
+            />
+          ) : (
+            <IconButton
+              icon="back"
+              label="Back"
+              onClick={() => goBack({ name: 'day', date: entry.date })}
+            />
+          )
+        }
+        actions={
+          !c.readOnly && (
+            <>
+              <IconButton
+                icon="trash"
+                label="Delete"
+                className="danger"
+                onClick={() => void remove()}
+              />
+              <a
+                className="primary small button-like"
+                href={href({ name: 'entry', id: entry.id, edit: true })}
+              >
+                <Icon name="edit" size={16} /> Edit
+              </a>
+            </>
+          )
+        }
+      />
+      <article className="doc entry-view">
+        <p className="muted entry-dateline">
+          <a href={href({ name: 'day', date: entry.date })}>{formatDay(entry.date)}</a> ·{' '}
+          {formatTime(entry.createdAt)}
+        </p>
+        <h1 className="entry-title">{displayTitle(entry)}</h1>
+        <div className="meta-chips chips">
+          {mood && (
+            <Chip label={`Mood: ${mood.label}`}>
+              <span aria-hidden="true">{mood.emoji}</span> {mood.label}
+            </Chip>
+          )}
           {entry.tags.map((t) => (
-            <a key={t} className="tag" href={href({ name: 'timeline', tag: t })}>
+            <a key={t} className="chip tag" href={href({ name: 'timeline', tag: t })}>
               #{t}
             </a>
           ))}
+          <span className="loc-line">
+            <LocationChip
+              location={entry.location}
+              onEdit={c.readOnly ? undefined : () => setLocOpen(true)}
+            />
+          </span>
+          <AttachmentChip n={entry.attachments.length} />
         </div>
-      )}
-      <div
-        className="markdown"
-        // Sanitised by DOMPurify in renderMarkdown.
-        dangerouslySetInnerHTML={{ __html: renderMarkdown(entry.body) }}
-      />
-      <AttachmentList attachments={entry.attachments} />
-      {!c.readOnly && (
-        <div className="row">
-          <a className="primary" href={href({ name: 'entry', id: entry.id, edit: true })}>
-            Edit
-          </a>
-          <button className="ghost danger" onClick={() => void remove()}>
-            Delete
-          </button>
-        </div>
-      )}
-    </article>
+        {locOpen && (
+          <LocationSheet
+            location={entry.location}
+            onChange={setLocation}
+            onClose={() => setLocOpen(false)}
+          />
+        )}
+        <div
+          className="markdown"
+          // Sanitised by DOMPurify in renderMarkdown.
+          dangerouslySetInnerHTML={{ __html: renderMarkdown(entry.body) }}
+        />
+        <AttachmentList attachments={entry.attachments} />
+      </article>
+    </>
   )
+}
+
+/** Keeps a bottom toolbar above the on-screen keyboard (iOS Safari doesn't resize the page). */
+function useKeyboardInset() {
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const root = document.documentElement
+    const update = () => {
+      const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+      root.style.setProperty('--kb-inset', `${Math.round(inset)}px`)
+    }
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+      root.style.removeProperty('--kb-inset')
+    }
+  }, [])
 }
 
 type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'new'
@@ -273,7 +367,10 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
   const c = useController()
   const session = c.session!
   const [draft, setDraft] = useState(initial)
-  const [tab, setTab] = useState<'write' | 'preview'>('write')
+  const wide = useWide()
+  const [pop, setPop] = useState<'date' | 'mood' | 'tags' | null>(null)
+  const bodyRef = useRef<HTMLTextAreaElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<SaveState>(isDraft ? 'new' : 'saved')
   const [error, setError] = useState<string | null>(null)
   const [encrypting, setEncrypting] = useState<{ name: string; done: number; total: number }[]>([])
@@ -411,6 +508,14 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Body-first: the cursor is in the text as soon as the editor opens (at the end).
+  useEffect(() => {
+    const el = bodyRef.current
+    if (!el) return
+    el.focus({ preventScroll: true })
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [])
+
   // The background thumbnail job leaves this entry alone while it is being edited.
   useEffect(() => c.registerEditing(initial.id), [c, initial.id])
 
@@ -484,6 +589,7 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
     dirtyRef.current = false
     await savingRef.current
     await session.remove(draft.id)
+    toast('Entry deleted')
     navigate({ name: 'day', date: draft.date }, true)
   }
 
@@ -493,9 +599,21 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
     else navigate({ name: 'day', date: draft.date }, true)
   }
 
+  // ⌘/Ctrl+Enter and Esc (from the Shell): save and close.
+  const doneRef = useRef(done)
+  useEffect(() => {
+    doneRef.current = done
+  })
+  useEffect(() => {
+    const onSave = () => void doneRef.current()
+    window.addEventListener(SAVE_EVENT, onSave)
+    return () => window.removeEventListener(SAVE_EVENT, onSave)
+  }, [])
+  useKeyboardInset()
+
   const status =
     state === 'new'
-      ? 'Start typing — saves automatically'
+      ? 'Saves automatically'
       : state === 'pending' || state === 'saving'
         ? 'Saving…'
         : state === 'error'
@@ -504,117 +622,223 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
             ? 'Saved on this device'
             : 'Saved'
 
+  const mood = MOODS.find((m) => m.value === draft.mood)
+  const mod = modKey()
+
   return (
-    <div className="page editor">
-      <div className="editor-bar">
-        <span className={`save-state ${state}`} aria-live="polite">
-          {status}
-        </span>
-        <button className="primary small" onClick={() => void done()}>
-          Done
-        </button>
-      </div>
-      <input
-        className="title-input"
-        // Shown greyed out; used as the title if you leave it empty.
-        placeholder={defaultTitle(draft.date, entryNumber(draft))}
-        value={draft.title}
-        onChange={(e) => update({ title: e.target.value })}
-        aria-label="Title"
-      />
-      <div className="editor-meta">
-        <input
-          type="date"
-          value={draft.date}
-          onChange={(e) => e.target.value && update({ date: e.target.value })}
-          aria-label="Date"
-        />
-        <div className="mood-picker" role="radiogroup" aria-label="Mood">
-          {MOODS.map((m) => (
-            <button
-              key={m.value}
-              role="radio"
-              aria-checked={draft.mood === m.value}
-              className={draft.mood === m.value ? 'selected' : ''}
-              title={m.label}
-              onClick={() => update({ mood: draft.mood === m.value ? null : m.value })}
-            >
-              {m.emoji}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="loc-line">
-        <LocationChip location={draft.location} busy={locating} onEdit={() => setLocOpen(true)} />
-      </div>
-      {askLocation && (
-        <div className="note loc-ask" role="status">
-          <p>
-            Vault Diary can note where you write each new entry; the place is stored only inside
-            your encrypted entry, never sent anywhere.
-          </p>
-          <div className="row">
+    <div className="editor">
+      <PageBar
+        inline={wide}
+        heading={false}
+        title={
+          <span className={`save-state ${state}`} aria-live="polite">
+            <Icon
+              name={state === 'error' ? 'alert' : state === 'saved' ? 'check' : 'edit'}
+              size={15}
+            />
+            {status}
+          </span>
+        }
+        actions={
+          <>
+            <IconButton
+              icon="trash"
+              label={state === 'new' ? 'Discard' : 'Delete entry'}
+              className="danger"
+              onClick={() => void remove()}
+            />
             <button
               className="primary small"
-              onClick={() => {
-                setAskLocation(false)
-                setLocationState('asked')
-                void runAutoLocation()
-              }}
+              onClick={() => void done()}
+              data-tip={`Save and close (${mod}+Enter)`}
+              data-tip-end=""
             >
-              Add my location
+              Done
             </button>
-            <button
-              className="ghost small"
-              onClick={() => {
-                setAskLocation(false)
-                setLocationState('off', 'declined')
-              }}
+          </>
+        }
+      />
+      <div className="doc editor-doc">
+        <div className="meta-chips chips" aria-label="Entry details" role="group">
+          <span className="pop-anchor">
+            <Chip
+              icon="calendar"
+              onClick={() => setPop(pop === 'date' ? null : 'date')}
+              expanded={pop === 'date'}
+              testId="date-chip"
             >
-              Not now
-            </button>
-          </div>
+              <span className="sr-only">Date: </span>
+              {shortDate(draft.date)}
+            </Chip>
+            {pop === 'date' && (
+              <Popover label="Entry date" onClose={() => setPop(null)}>
+                <input
+                  type="date"
+                  value={draft.date}
+                  onChange={(e) => e.target.value && update({ date: e.target.value })}
+                  aria-label="Date"
+                />
+                <p className="hint">Moves the entry to another day; the time stays.</p>
+              </Popover>
+            )}
+          </span>
+          <span className="pop-anchor">
+            <Chip
+              icon={mood ? undefined : 'smile'}
+              empty={!mood}
+              onClick={() => setPop(pop === 'mood' ? null : 'mood')}
+              expanded={pop === 'mood'}
+            >
+              {mood ? (
+                <>
+                  <span className="sr-only">Mood: </span>
+                  <span aria-hidden="true">{mood.emoji}</span> {mood.label}
+                </>
+              ) : (
+                'Mood'
+              )}
+            </Chip>
+            {pop === 'mood' && (
+              <Popover label="Mood" onClose={() => setPop(null)}>
+                <div className="mood-picker" role="radiogroup" aria-label="Mood">
+                  {MOODS.map((m) => (
+                    <button
+                      key={m.value}
+                      role="radio"
+                      aria-checked={draft.mood === m.value}
+                      className={draft.mood === m.value ? 'selected' : ''}
+                      onClick={() => {
+                        update({ mood: draft.mood === m.value ? null : m.value })
+                        setPop(null)
+                      }}
+                    >
+                      <span className="mood-emoji" aria-hidden="true">
+                        {m.emoji}
+                      </span>
+                      <span className="mood-label">{m.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </Popover>
+            )}
+          </span>
+          <span className="pop-anchor">
+            <Chip
+              icon="tag"
+              empty={!draft.tags.length}
+              onClick={() => setPop(pop === 'tags' ? null : 'tags')}
+              expanded={pop === 'tags'}
+            >
+              {draft.tags.length ? (
+                <>
+                  <span className="sr-only">Tags: </span>
+                  {draft.tags.map((t) => `#${t}`).join(' ')}
+                </>
+              ) : (
+                'Tags'
+              )}
+            </Chip>
+            {pop === 'tags' && (
+              <Popover label="Tags" onClose={() => setPop(null)} className="tags-pop">
+                <TagEditor
+                  tags={draft.tags}
+                  known={knownTags}
+                  onChange={(tags) => update({ tags })}
+                />
+              </Popover>
+            )}
+          </span>
+          <span className="loc-line">
+            <LocationChip
+              location={draft.location}
+              busy={locating}
+              onEdit={() => setLocOpen(true)}
+            />
+          </span>
+          <AttachmentChip n={draft.attachments.length} />
         </div>
-      )}
-      {locOpen && (
-        <LocationSheet
-          location={draft.location}
-          onChange={(l) => setLocation(l)}
-          onClose={() => setLocOpen(false)}
-        />
-      )}
-      <TagEditor tags={draft.tags} known={knownTags} onChange={(tags) => update({ tags })} />
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'write'} onClick={() => setTab('write')}>
-          Write
-        </button>
-        <button role="tab" aria-selected={tab === 'preview'} onClick={() => setTab('preview')}>
-          Preview
-        </button>
-      </div>
-      {tab === 'write' ? (
+        {askLocation && (
+          <Banner
+            icon="pin"
+            className="note loc-ask"
+            actions={
+              <>
+                <button
+                  className="primary small"
+                  onClick={() => {
+                    setAskLocation(false)
+                    setLocationState('asked')
+                    void runAutoLocation()
+                  }}
+                >
+                  Add my location
+                </button>
+                <button
+                  className="ghost small"
+                  onClick={() => {
+                    setAskLocation(false)
+                    setLocationState('off', 'declined')
+                  }}
+                >
+                  Not now
+                </button>
+              </>
+            }
+          >
+            <p>
+              Vault Diary can note where you write each new entry; the place is stored only inside
+              your encrypted entry, never sent anywhere.
+            </p>
+          </Banner>
+        )}
+        {locOpen && (
+          <LocationSheet
+            location={draft.location}
+            onChange={(l) => setLocation(l)}
+            onClose={() => setLocOpen(false)}
+          />
+        )}
         <textarea
+          className="title-input"
+          rows={1}
+          // Shown greyed out; used as the title if you leave it empty.
+          placeholder={defaultTitle(draft.date, entryNumber(draft))}
+          value={draft.title}
+          // One line: Enter moves on to the text instead of adding a line break.
+          onChange={(e) => update({ title: e.target.value.replace(/\n/g, ' ') })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              bodyRef.current?.focus()
+            }
+          }}
+          aria-label="Title"
+          enterKeyHint="next"
+        />
+        <textarea
+          ref={bodyRef}
           className="body-input"
-          placeholder="What happened today? Markdown works: **bold**, _italic_, - lists, # headings"
+          placeholder="What happened today?"
           value={draft.body}
           onChange={(e) => update({ body: e.target.value })}
           aria-label="Entry text"
-          autoFocus={isDraft}
+          aria-describedby="md-hint"
         />
-      ) : (
-        <div
-          className="markdown preview"
-          dangerouslySetInnerHTML={{ __html: renderMarkdown(draft.body) }}
+        <p id="md-hint" className="sr-only">
+          Markdown works: **bold**, _italic_, - lists, # headings. Done shows it formatted.
+        </p>
+        <AttachmentList
+          attachments={draft.attachments}
+          onRemove={(a) => void removeAttachment(a)}
         />
-      )}
-      <AttachmentList attachments={draft.attachments} onRemove={(a) => void removeAttachment(a)} />
-      {encrypting.map((x) => (
-        <div key={x.name} className="encrypting">
-          <span>Encrypting {x.name}…</span>
-          <ProgressBar value={x.done} max={x.total} />
-        </div>
-      ))}
-      <ErrorNote message={error} onClose={() => setError(null)} />
+        {encrypting.map((x) => (
+          <div key={x.name} className="encrypting">
+            <span>Encrypting {x.name}…</span>
+            <ProgressBar value={x.done} max={x.total} />
+          </div>
+        ))}
+        <ErrorNote message={error} onClose={() => setError(null)} />
+      </div>
       {recording && (
         <RecordSheet
           mode={recording}
@@ -623,35 +847,45 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
           onClose={() => setRecording(null)}
         />
       )}
-      {canRecord() && (
-        <div className="row record-buttons">
-          <button className="ghost" onClick={() => setRecording('audio')}>
-            🎙 Voice note
-          </button>
-          <button className="ghost" onClick={() => setRecording('video')}>
-            🎥 Video
-          </button>
-          <button className="ghost" onClick={() => setRecording('photo')}>
-            📷 Photo
-          </button>
-        </div>
-      )}
-      <div className="row">
-        <label className="ghost button-like">
-          Attach files
-          <input
-            type="file"
-            multiple
-            hidden
-            onChange={(e) => {
-              void addFiles(e.target.files)
-              e.target.value = ''
-            }}
-          />
-        </label>
-        <button className="ghost danger" onClick={() => void remove()}>
-          {state === 'new' ? 'Discard' : 'Delete entry'}
+      <div className="editor-toolbar" role="toolbar" aria-label="Add to entry">
+        {canRecord() && (
+          <>
+            <button type="button" className="tool" onClick={() => setRecording('photo')}>
+              <Icon name="camera" />
+              <span className="tool-label">Photo</span>
+            </button>
+            <button type="button" className="tool" onClick={() => setRecording('video')}>
+              <Icon name="video" />
+              <span className="tool-label">Video</span>
+            </button>
+            <button type="button" className="tool" onClick={() => setRecording('audio')}>
+              <Icon name="mic" />
+              <span className="tool-label">Voice note</span>
+            </button>
+          </>
+        )}
+        <button type="button" className="tool" onClick={() => fileRef.current?.click()}>
+          <Icon name="paperclip" />
+          <span className="tool-label">Attach files</span>
         </button>
+        <span
+          className="tool-hint"
+          data-tip="**bold**  _italic_  - lists  # headings"
+          data-tip-end=""
+          aria-hidden="true"
+        >
+          Markdown
+        </span>
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          hidden
+          onChange={(e) => {
+            void addFiles(e.target.files)
+            e.target.value = ''
+          }}
+        />
       </div>
     </div>
   )

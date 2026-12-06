@@ -4,7 +4,8 @@ import { getNudgeDismissedOn, getNudgeTime, setNudgeDismissedOn } from '../core/
 import { today } from '../lib/dates'
 import { localDate } from '../model/entry'
 import { backupOverdue, daysSince, onThisDay, shouldNudge } from '../model/reminders'
-import { ErrorNote, ProgressBar, Spinner } from './components'
+import { Banner, ErrorNote, ProgressBar, Spinner } from './components'
+import { Icon } from './icons'
 import { useController } from './controllerContext'
 import { useBackup, useLastBackup } from './useBackup'
 import { itemData } from './itemData'
@@ -25,32 +26,34 @@ function useNow(): Date {
   return now
 }
 
+/** Earlier years' entries from this date: a compact section of the Today "Start writing" block. */
 export function OnThisDay() {
   const c = useController()
   const day = today()
   const groups = onThisDay((c.session?.list() ?? []).map(itemData), day)
   if (!groups.length) return null
   return (
-    <section className="card on-this-day" aria-labelledby="otd-title">
-      <h2 id="otd-title">On this day</h2>
-      {groups.map((g) => (
-        <div key={g.year} className="otd-year">
-          <h3>
-            {g.yearsAgo === 1 ? '1 year ago' : `${g.yearsAgo} years ago`}{' '}
-            <span className="muted">· {g.year}</span>
-          </h3>
-          <ul>
-            {[...g.items].reverse().map((item) => (
-              <li key={item.id}>
-                <a href={href({ name: 'entry', id: item.id, edit: false })}>
-                  <strong>{item.title}</strong>
-                  {item.excerpt && <span className="muted small"> — {item.excerpt}</span>}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <section className="start-section on-this-day" aria-labelledby="otd-title">
+      <h2 id="otd-title" className="section-label">
+        <Icon name="history" size={15} /> On this day
+      </h2>
+      <ul className="otd-list">
+        {groups.flatMap((g) =>
+          [...g.items].reverse().map((item) => (
+            <li key={item.id}>
+              <a href={href({ name: 'entry', id: item.id, edit: false })}>
+                <span className="otd-when">
+                  {g.yearsAgo === 1 ? '1 year ago' : `${g.yearsAgo} years ago`}
+                </span>
+                <span className="otd-title">{item.title}</span>
+                {item.excerpt && item.excerpt !== item.title && (
+                  <span className="otd-excerpt">{item.excerpt}</span>
+                )}
+              </a>
+            </li>
+          )),
+        )}
+      </ul>
     </section>
   )
 }
@@ -67,23 +70,23 @@ export function WritingNudge({ hasEntryToday }: { hasEntryToday: boolean }) {
     return null
   }
   return (
-    <div className="banner banner-gentle" role="status">
-      <span>No entry yet today. A few lines are enough.</span>
-      <span className="row">
+    <Banner
+      tone="gentle"
+      icon="today"
+      className="banner-gentle"
+      onDismiss={() => {
+        setNudgeDismissedOn(day)
+        setDismissed(day)
+      }}
+      dismissLabel="Not today"
+      actions={
         <a className="primary small button-like" href={href({ name: 'new', date: null })}>
           Write now
         </a>
-        <button
-          className="ghost small"
-          onClick={() => {
-            setNudgeDismissedOn(day)
-            setDismissed(day)
-          }}
-        >
-          Not today
-        </button>
-      </span>
-    </div>
+      }
+    >
+      No entry yet today. A few lines are enough.
+    </Banner>
   )
 }
 
@@ -96,11 +99,15 @@ export function BackupProgress({ progress }: { progress: { done: number; total: 
   )
 }
 
+/** Hidden for the rest of this visit after "Later". */
+let backupLater = false
+
 /** "Back up now" banner when the last encrypted backup is more than 30 days old. */
 export function BackupReminder() {
   const c = useController()
   const now = useNow()
   const last = useLastBackup()
+  const [later, setLater] = useState(backupLater)
   const { progress, error, setError, run } = useBackup()
   // Until the first sync of this visit, settings.vds (with the date of a backup made on another
   // device) may not have arrived yet; don't nag on stale information.
@@ -108,29 +115,44 @@ export function BackupReminder() {
   if (
     !progress &&
     !error &&
-    (!settled ||
+    (later ||
+      !settled ||
       !backupOverdue({ lastBackupAt: last, vaultCreatedAt: c.vault?.createdAt ?? null, now }))
   ) {
     return null
   }
   return (
-    <div className="banner banner-action banner-backup" role="status">
+    <Banner
+      icon="download"
+      className="banner-backup"
+      onDismiss={
+        progress
+          ? undefined
+          : () => {
+              backupLater = true
+              setLater(true)
+            }
+      }
+      dismissLabel="Later"
+      actions={
+        progress ? undefined : (
+          <button className="primary small" onClick={() => void run()} disabled={!c.online}>
+            Back up now
+          </button>
+        )
+      }
+    >
       {progress ? (
         <BackupProgress progress={progress} />
       ) : (
         <>
-          <span>
-            {last
-              ? `Your last encrypted backup was ${daysSince(last, now)} days ago.`
-              : "You haven't made an encrypted backup yet."}{' '}
-            Keep a copy outside Google Drive.
-          </span>
-          <button className="primary small" onClick={() => void run()} disabled={!c.online}>
-            Back up now
-          </button>
+          {last
+            ? `Your last encrypted backup was ${daysSince(last, now)} days ago.`
+            : "You haven't made an encrypted backup yet."}{' '}
+          Keep a copy outside Google Drive.
         </>
       )}
       <ErrorNote message={error} onClose={() => setError(null)} />
-    </div>
+    </Banner>
   )
 }

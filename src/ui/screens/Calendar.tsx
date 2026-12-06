@@ -1,6 +1,7 @@
 import { monthGrid, today } from '../../lib/dates'
 import { useController } from '../controllerContext'
 import { href } from '../router'
+import { Segmented } from '../components'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -26,6 +27,14 @@ export function Calendar({ month }: { month: string | null }) {
 
   return (
     <div className="page">
+      <Segmented
+        label="Calendar or insights"
+        value={'calendar'}
+        options={[
+          { value: 'calendar', label: 'Calendar', href: href({ name: 'calendar', month: null }) },
+          { value: 'insights', label: 'Insights', href: href({ name: 'insights', year: null }) },
+        ]}
+      />
       <div className="day-nav">
         <a
           className="ghost small"

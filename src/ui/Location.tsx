@@ -14,6 +14,8 @@ import {
 import { DEFAULT_PLACE_RADIUS, livePlaces, savePlace } from '../model/settings'
 import { getLocationOffReason, getLocationState, setLocationState } from '../core/prefs'
 import { useController } from './controllerContext'
+import { IconButton } from './components'
+import { Icon } from './icons'
 
 export const IPHONE_LOCATION_HELP =
   'To turn it back on on an iPhone: open Settings → Privacy & Security → Location Services, ' +
@@ -37,14 +39,14 @@ export function LocationChip({
   if (busy && !loc) {
     return (
       <span className="loc-chip loc-chip-busy" aria-live="polite">
-        <span aria-hidden="true">📍</span> Finding location…
+        <Icon name="pin" size={14} /> Finding location…
       </span>
     )
   }
   if (!onEdit) {
     return loc ? (
       <span className="loc-chip" data-testid="location-chip">
-        <span aria-hidden="true">📍</span> {label}
+        <Icon name="pin" size={14} /> {label}
       </span>
     ) : null
   }
@@ -56,7 +58,7 @@ export function LocationChip({
       aria-label={loc ? `Location: ${label}. Change location` : 'Add location'}
       data-testid="location-chip"
     >
-      <span aria-hidden="true">📍</span> {loc ? label : 'Add location'}
+      <Icon name="pin" size={14} /> {loc ? label : 'Add location'}
     </button>
   )
 }
@@ -214,9 +216,7 @@ export function LocationSheet({
       >
         <div className="sheet-head">
           <h2>Location</h2>
-          <button className="ghost small" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
+          <IconButton icon="close" label="Close" onClick={onClose} tip={false} />
         </div>
         {current ? (
           <div className="loc-current">
