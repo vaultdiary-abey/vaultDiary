@@ -3,6 +3,7 @@ import { passphraseProblem } from '../../crypto/vault'
 import { canTryPasskey } from '../../core/webauthn'
 import { ErrorNote, PassphraseInput, Spinner } from '../components'
 import { useController } from '../controllerContext'
+import { Icon } from '../icons'
 
 export function Unlock() {
   const c = useController()
@@ -23,7 +24,7 @@ export function Unlock() {
     return (
       <main className="gate">
         <div className="logo" aria-hidden="true">
-          🔒
+          <Icon name="lock" size={28} />
         </div>
         <h1>Vault Diary is locked</h1>
         {c.account?.email && <p className="muted">{c.account.email}</p>}
@@ -62,7 +63,7 @@ export function Unlock() {
   return (
     <main className="gate">
       <div className="logo" aria-hidden="true">
-        🔒
+        <Icon name="lock" size={28} />
       </div>
       <h1>Vault Diary is locked</h1>
       {c.account?.email && <p className="muted">{c.account.email}</p>}

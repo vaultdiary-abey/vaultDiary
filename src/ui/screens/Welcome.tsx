@@ -1,6 +1,7 @@
 import { CLIENT_ID, CLIENT_ID_PROBLEM } from '../../core/config'
 import { ErrorNote, Spinner } from '../components'
 import { useController } from '../controllerContext'
+import { Icon } from '../icons'
 
 export function Unconfigured() {
   return (
@@ -22,7 +23,7 @@ export function Welcome() {
   return (
     <main className="gate">
       <div className="logo" aria-hidden="true">
-        🔒
+        <Icon name="lock" size={28} />
       </div>
       <h1>Vault Diary</h1>
       <p className="lead">

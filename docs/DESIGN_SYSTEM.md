@@ -125,20 +125,24 @@ switch. On phones the editor is full screen (no tab bar); its toolbar sits above
 
 ## Components
 
-| Component             | Where                                      | Notes                                                                                                                                                                                                  |
-| --------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Top bar**           | `Shell.tsx`, `PageBar` in `components.tsx` | Each screen renders `<PageBar title sub leading actions />`; it portals into the shell's bar. `inline` renders it as the desktop pane's own bar. Sync icon and lock are always at the end.             |
-| **Icon button**       | `IconButton`                               | Square, `--tap` size, `aria-label` required, tooltip from the label (`shortcut` adds the key). Variants: ghost (default), primary, quiet.                                                              |
-| **Tooltip**           | `data-tip` attribute, CSS only             | Hover (after 450 ms) or keyboard focus; pointer devices only. Uses `content: … / ''` so it never becomes part of the accessible name. `data-tip-end` aligns it to the right edge.                      |
-| **Chip**              | `Chip`, `.chip`                            | 30 px (36 px touch) pill. `selected`, `empty` (dashed "add" state), `expanded` when it opens a popover. Used for entry metadata, filters, tags, places.                                                |
-| **List row**          | `EntryCard` (`.entry-row`)                 | Date block (or blank to continue a day), title, one-line preview (two lines for search hits), meta line, 48 px thumbnail. `dayFirst`/`dayLast` join rows into one card; `selected` for the open entry. |
-| **Card**              | `.card`                                    | White surface, 16 px radius, `--shadow-1`. The Today "Start writing" card stacks sections with hairlines.                                                                                              |
-| **Popover / sheet**   | `Popover` inside `.pop-anchor`             | Anchored panel on wide screens, bottom sheet with scrim on phones. Focus moves in, Esc / outside click closes, focus returns to the chip. Modal dialogs use `.sheet-backdrop > .sheet`.                |
-| **Segmented control** | `Segmented`                                | 2–4 options, links (navigation) or buttons (state).                                                                                                                                                    |
-| **Banner**            | `Banner`                                   | Icon, one or two lines, actions, close. Tones: info (warm), gentle (green), error.                                                                                                                     |
-| **Empty state**       | `EmptyState`                               | Round icon, one line, optional detail and action.                                                                                                                                                      |
-| **Toast**             | `toast()` (`toast.ts`) + `<Toasts />`      | Short confirmations ("Entry deleted"); polite live region; never for things that need action.                                                                                                          |
-| **Icons**             | `icons.tsx`                                | Inline SVG, 24 grid, 1.75 stroke, `currentColor`, `aria-hidden`. No icon fonts or CDNs (CSP).                                                                                                          |
+| Component             | Where                                       | Notes                                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Top bar**           | `Shell.tsx`, `PageBar` in `components.tsx`  | Each screen renders `<PageBar title sub leading actions />`; it portals into the shell's bar. `inline` renders it as the desktop pane's own bar. Sync icon and lock are always at the end.             |
+| **Icon button**       | `IconButton`                                | Square, `--tap` size, `aria-label` required, tooltip from the label (`shortcut` adds the key). Variants: ghost (default), primary, quiet.                                                              |
+| **Tooltip**           | `data-tip` attribute, CSS only              | Hover (after 450 ms) or keyboard focus; pointer devices only. Uses `content: … / ''` so it never becomes part of the accessible name. `data-tip-end` aligns it to the right edge.                      |
+| **Chip**              | `Chip`, `.chip`                             | 30 px (36 px touch) pill. `selected`, `empty` (dashed "add" state), `expanded` when it opens a popover. Used for entry metadata, filters, tags, places.                                                |
+| **List row**          | `EntryCard` (`.entry-row`)                  | Date block (or blank to continue a day), title, one-line preview (two lines for search hits), meta line, 48 px thumbnail. `dayFirst`/`dayLast` join rows into one card; `selected` for the open entry. |
+| **Card**              | `.card`                                     | White surface, 16 px radius, `--shadow-1`. The Today "Start writing" card stacks sections with hairlines.                                                                                              |
+| **Popover / sheet**   | `Popover` inside `.pop-anchor`              | Anchored panel on wide screens, bottom sheet with scrim on phones. Focus moves in, Esc / outside click closes, focus returns to the chip. Modal dialogs use `.sheet-backdrop > .sheet`.                |
+| **Segmented control** | `Segmented`                                 | 2–4 options, links (navigation) or buttons (state).                                                                                                                                                    |
+| **Banner**            | `Banner`                                    | Icon, one or two lines, actions, close. Tones: info (warm), gentle (green), error.                                                                                                                     |
+| **Empty state**       | `EmptyState`                                | Round icon, one line, optional detail and action.                                                                                                                                                      |
+| **Toast**             | `toast()` (`toast.ts`) + `<Toasts />`       | Short confirmations ("Entry deleted"); polite live region; never for things that need action.                                                                                                          |
+| **List card**         | `.list-card > li > a.list-row`              | Rows of links in one card (Places, Templates): tinted icon, title, one-line subtitle, chevron. 56 px rows.                                                                                             |
+| **Setting row**       | `.field.setting`, `.setting`                | Label on the left, select or input on the right; stacks below 380 px. Hints span the full row.                                                                                                         |
+| **Switch**            | `label.check.switch > input[type=checkbox]` | A native checkbox drawn as a switch (keyboard and screen readers see a checkbox). Off track `--text-3` (≥ 3:1), on track the accent. Falls back to the plain checkbox in forced-colours mode.          |
+| **Section index**     | `SettingsIndex` in `Settings.tsx`           | Wide screens (≥ 1000 px): sticky list of section links beside a long page; moves focus to the section heading.                                                                                         |
+| **Icons**             | `icons.tsx`                                 | Inline SVG, 24 grid, 1.75 stroke, `currentColor`, `aria-hidden`. No icon fonts or CDNs (CSP).                                                                                                          |
 
 ## Keyboard (desktop)
 
@@ -157,13 +161,26 @@ there is a "Skip to content" link.
 - Nothing may need a CSP change: no inline `<style>`, no external fonts, icons or scripts.
 - Print stays plain: chrome is hidden in `@media print`; the PDF export has its own print view.
 
+## Accessibility checks
+
+- **Contrast:** token pairs checked by script for every mode × accent (see Colour). axe-core
+  (run outside the repo) reports no contrast or naming violations on any screen at 390 and
+  1280 px, light and dark, in all four accents.
+- **Touch:** on `pointer: coarse` every control is at least 44 × 44 px (`--tap`), except inline
+  links inside running text and the cells of the Insights heatmap (a dense chart; every day is
+  also one tap away in Calendar).
+- **Focus not hidden:** `scroll-padding` keeps focused and scrolled-to elements clear of the
+  sticky top bar and, on phones, of the tab bar and the floating New entry button.
+- **Landmarks:** skip link, one `nav`, one `main` (the floating button sits inside it), one `h1`
+  per screen (visually hidden in the phone editor).
+- **No horizontal scroll** on any screen from 320 to 1920 px wide.
+
 ## Status
 
-Stage A (this document's first version) covers the shell, Today, Timeline (two-pane on
-desktop), the entry view and the editor. Calendar, Insights, Places, Settings, Templates, the
-unlock and setup screens, the attachment viewer and recorder still use their earlier styles,
-re-pointed at the tokens; they move fully onto the components in Stage B. The legacy names
-`--muted`, `--radius`, `--shadow-sm`, `--shadow`, `--shadow-lg` remain as aliases until then.
+Stage A covered the shell, Today, Timeline (two-pane on desktop), the entry view and the
+editor. Stage B moved Calendar, Insights, Settings, Places, Templates, the lock, sign-in and
+setup screens, the attachment viewer and the recorder onto the same components; the legacy
+token aliases (`--muted`, `--radius`, `--shadow*`) are gone.
 
 ## Decisions (confirmed after Stage A)
 

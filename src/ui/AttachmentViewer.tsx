@@ -11,7 +11,7 @@ import { formatBytes, saveBlob } from '../lib/download'
 import { LARGE_FILE, mediaKind } from '../media/kind'
 import type { PDFDocumentProxy } from '../media/pdf'
 import type { Attachment } from '../model/entry'
-import { ErrorNote, ProgressBar, Spinner } from './components'
+import { ErrorNote, IconButton, ProgressBar, Spinner } from './components'
 import { useController } from './controllerContext'
 
 function PdfView({ blob }: { blob: Blob }) {
@@ -243,19 +243,17 @@ function FullViewer({ attachment, onClose }: { attachment: Attachment; onClose: 
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label={attachment.name}>
       <header className="viewer-bar">
-        <button className="ghost small" onClick={onClose} aria-label="Close">
-          ✕ Close
-        </button>
+        <IconButton icon="close" label="Close" onClick={onClose} />
         <span className="viewer-title" title={attachment.name}>
           {attachment.name}
         </span>
-        <button
-          className="ghost small"
+        <IconButton
+          icon="download"
+          label="Download"
+          tipEnd
           onClick={() => void download()}
           disabled={downloading || (!!progress && !blob)}
-        >
-          Download
-        </button>
+        />
       </header>
       <div className="viewer-body">
         {progress && (
@@ -425,15 +423,17 @@ function StreamViewer({
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label={attachment.name}>
       <header className="viewer-bar">
-        <button className="ghost small" onClick={onClose} aria-label="Close">
-          ✕ Close
-        </button>
+        <IconButton icon="close" label="Close" onClick={onClose} />
         <span className="viewer-title" title={attachment.name}>
           {attachment.name}
         </span>
-        <button className="ghost small" onClick={() => void save()} disabled={!!download}>
-          Download
-        </button>
+        <IconButton
+          icon="download"
+          label="Download"
+          tipEnd
+          onClick={() => void save()}
+          disabled={!!download}
+        />
       </header>
       <div className="viewer-body" data-streaming={stream ? 'yes' : 'no'}>
         {needsSignIn && <SignInBar onContinue={() => void continueAfterSignIn()} />}
@@ -607,15 +607,17 @@ function HeicViewer({
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label={attachment.name}>
       <header className="viewer-bar">
-        <button className="ghost small" onClick={onClose} aria-label="Close">
-          ✕ Close
-        </button>
+        <IconButton icon="close" label="Close" onClick={onClose} />
         <span className="viewer-title" title={attachment.name}>
           {attachment.name}
         </span>
-        <button className="ghost small" onClick={() => void save()} disabled={!!download}>
-          Download
-        </button>
+        <IconButton
+          icon="download"
+          label="Download"
+          tipEnd
+          onClick={() => void save()}
+          disabled={!!download}
+        />
       </header>
       <div className="viewer-body">
         <ErrorNote message={error} onClose={() => setError(null)} />

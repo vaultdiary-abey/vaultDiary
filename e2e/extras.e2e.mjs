@@ -243,7 +243,7 @@ await page.emulateMedia({ media: 'print' })
 assert(!(await page.locator('.print-toolbar').isVisible()), 'the toolbar is not printed')
 await page.screenshot({ path: `${SHOTS}/p3a3-print.png`, fullPage: true })
 await page.emulateMedia({ media: 'screen' })
-await page.getByRole('button', { name: '✕ Close' }).click()
+await page.getByRole('button', { name: 'Close', exact: true }).click()
 await page.getByRole('heading', { name: 'Settings' }).waitFor()
 assert(true, 'Close returns to Settings')
 

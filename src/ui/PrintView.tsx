@@ -2,6 +2,7 @@
 // video and other files listed by name). The user saves it with the browser's Print → Save as
 // PDF; no PDF library is involved. Decrypted photos live in memory as blob: URLs and are
 // revoked when the view closes or the diary locks.
+import { Icon } from './icons'
 import { useEffect, useState } from 'react'
 import type { DateRange } from '../core/exporter'
 import { formatBytes } from '../lib/download'
@@ -161,7 +162,7 @@ export function PrintView({
     <div className="print-view">
       <div className="print-toolbar no-print" role="toolbar">
         <button className="ghost small" onClick={() => c.closePrintView()}>
-          ✕ Close
+          <Icon name="close" size={16} /> Close
         </button>
         <span className="muted small">Not encrypted — close when done</span>
         <button className="primary small" disabled={!images} onClick={() => window.print()}>

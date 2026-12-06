@@ -171,7 +171,12 @@ function AttachmentList(props: { attachments: Attachment[]; onRemove?: (a: Attac
       <ul>
         {props.attachments.map((a) => (
           <li key={a.fileId}>
-            <button className="thumb-button" onClick={() => setViewing(a)} tabIndex={-1}>
+            <button
+              className="thumb-button"
+              onClick={() => setViewing(a)}
+              tabIndex={-1}
+              aria-hidden="true"
+            >
               <Thumb attachment={a} large />
             </button>
             <div className="attachment-main">
@@ -627,6 +632,7 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
 
   return (
     <div className="editor">
+      {!wide && <h1 className="sr-only">{state === 'new' ? 'New entry' : 'Edit entry'}</h1>}
       <PageBar
         inline={wide}
         heading={false}

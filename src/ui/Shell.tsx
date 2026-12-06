@@ -388,13 +388,13 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
           tabIndex={-1}
         >
           <TopBarSlot.Provider value={slot}>{children}</TopBarSlot.Provider>
+          {!c.readOnly && FAB_ROUTES.includes(route.name) && (
+            <a className="fab" href={href({ name: 'new', date: newDate })} aria-label="New entry">
+              <Icon name="plus" size={24} />
+            </a>
+          )}
         </main>
       </div>
-      {!c.readOnly && FAB_ROUTES.includes(route.name) && (
-        <a className="fab" href={href({ name: 'new', date: newDate })} aria-label="New entry">
-          <Icon name="plus" size={24} />
-        </a>
-      )}
       <Toasts />
       {help && <ShortcutSheet onClose={() => setHelp(false)} />}
     </div>

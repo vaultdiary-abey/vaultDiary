@@ -115,9 +115,9 @@ await page.getByRole('button', { name: /^Mood/ }).click()
 await page.getByRole('radio').nth(4).click()
 async function record(button, ms) {
   await page.getByRole('button', { name: button }).click()
-  await page.getByRole('button', { name: '● Record' }).click()
+  await page.getByRole('button', { name: 'Record', exact: true }).click()
   await page.waitForTimeout(ms)
-  await page.getByRole('button', { name: '■ Stop' }).click()
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
   await page.getByRole('button', { name: 'Keep' }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
 }
