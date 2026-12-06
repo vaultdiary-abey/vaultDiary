@@ -1,12 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { passphraseProblem } from '../../crypto/vault'
 import { normaliseWords } from '../../crypto/bip39'
-import { ErrorNote, PassphraseInput, Spinner } from '../components'
+import { ErrorNote, PassphraseInput } from '../components'
 import { useController } from '../controllerContext'
+import { GateSteps } from '../Gate'
+import { Icon } from '../icons'
 import { printRecoverySheet } from '../print'
 import { RecoverySheet } from './RecoverySheet'
 
 type Step = 'intro' | 'passphrase' | 'words' | 'confirm'
+
+const STEP_NUMBER = { intro: 0, passphrase: 1, words: 2, confirm: 3 } as const
 
 function pickThree(): number[] {
   const picks = new Set<number>()
@@ -16,6 +20,37 @@ function pickThree(): number[] {
     picks.add(buf[0] % 24)
   }
   return [...picks].sort((a, b) => a - b)
+}
+
+/** The primary button with its own quiet working state, so nothing around it moves. */
+function WorkingButton(props: {
+  busy: boolean
+  disabled: boolean
+  label: string
+  busyLabel: string
+}) {
+  return (
+    <>
+      <button
+        className="primary big gate-primary"
+        type="submit"
+        disabled={props.disabled || props.busy}
+        aria-busy={props.busy}
+      >
+        {props.busy ? (
+          <>
+            <span className="spinner spinner-on-accent" aria-hidden="true" />
+            {props.busyLabel}
+          </>
+        ) : (
+          props.label
+        )}
+      </button>
+      <p className="sr-only" role="status">
+        {props.busy ? props.busyLabel : ''}
+      </p>
+    </>
+  )
 }
 
 export function Setup() {
@@ -31,14 +66,17 @@ export function Setup() {
 
   if (c.readOnly) {
     return (
-      <main className="gate">
+      <div className="gate-intro">
         <h1>No vault yet</h1>
-        <p>This is a read-only copy of Vault Diary. Create your vault in the main app first.</p>
-      </main>
+        <p className="gate-lead">
+          This is a read-only copy of Vault Diary. Create your vault in the main app first.
+        </p>
+      </div>
     )
   }
 
   const problem = p1 ? passphraseProblem(p1) : null
+  const mismatch = !!p2 && p1 !== p2
 
   const submitPassphrase = async (e: FormEvent) => {
     e.preventDefault()
@@ -60,150 +98,225 @@ export function Setup() {
     await c.finishSetup()
   }
 
+  const startOver = (
+    <div className="gate-links">
+      <button
+        type="button"
+        className="link quiet-link"
+        onClick={() => {
+          c.cancelSetup()
+          setStep('intro')
+        }}
+      >
+        Start over
+      </button>
+    </div>
+  )
+
   return (
-    <main className="gate wide">
-      <p className="steps" aria-label="Progress">
-        {(['passphrase', 'words', 'confirm'] as Step[]).map((s, i) => (
-          <span key={s} className={step === s ? 'current' : ''}>
-            {i + 1}
-          </span>
-        ))}
-      </p>
+    <div className="gate-step-body" key={step}>
+      {step !== 'intro' && <GateSteps current={STEP_NUMBER[step]} />}
 
       {step === 'intro' && (
         <>
-          <h1>Create your vault</h1>
-          <p>
-            Vault Diary encrypts everything on this device with a key that only you can unlock.
-            There is no "reset password" email: if you lose both your passphrase and your recovery
-            words, nobody can recover your diary.
+          <div className="gate-intro">
+            <h1>Create your vault</h1>
+            <p className="gate-lead">
+              Three short steps, and your diary is ready. Everything you write is locked with a key
+              that only you hold.
+            </p>
+          </div>
+          <ol className="gate-plan">
+            <li>
+              <span className="gate-plan-num" aria-hidden="true">
+                1
+              </span>
+              <span>
+                <strong>Choose a passphrase.</strong> You'll type it to open your diary.
+              </span>
+            </li>
+            <li>
+              <span className="gate-plan-num" aria-hidden="true">
+                2
+              </span>
+              <span>
+                <strong>Write down 24 recovery words.</strong> They open your diary if you ever
+                forget the passphrase.
+              </span>
+            </li>
+            <li>
+              <span className="gate-plan-num" aria-hidden="true">
+                3
+              </span>
+              <span>
+                <strong>Check three of the words.</strong> So you know your copy is right.
+              </span>
+            </li>
+          </ol>
+          <p className="note gate-callout">
+            <Icon name="key" size={18} />
+            <span>
+              There is no "reset password" email. If you lose both your passphrase and your recovery
+              words, nobody can recover your diary: not Vault Diary, not Google.
+            </span>
           </p>
-          <button className="primary big" onClick={() => setStep('passphrase')}>
+          <button className="primary big gate-primary" onClick={() => setStep('passphrase')}>
             Start
           </button>
         </>
       )}
 
       {step === 'passphrase' && (
-        <form className="stack" onSubmit={submitPassphrase}>
-          <h1>Choose a passphrase</h1>
-          <p>
-            You'll type this to unlock your diary. A few unrelated words are strong and easy to
-            remember.
-          </p>
-          <PassphraseInput
-            id="sp1"
-            label="Passphrase"
-            value={p1}
-            onChange={setP1}
-            autoComplete="new-password"
-            autoFocus
-          />
-          {problem && <p className="hint warn">{problem}</p>}
-          <PassphraseInput
-            id="sp2"
-            label="Repeat passphrase"
-            value={p2}
-            onChange={setP2}
-            autoComplete="new-password"
-          />
-          {p2 && p1 !== p2 && <p className="hint warn">The two passphrases don't match.</p>}
-          {c.busy ? (
-            <Spinner label="Generating keys…" />
-          ) : (
-            <button className="primary big" type="submit" disabled={!p1 || !!problem || p1 !== p2}>
-              Continue
-            </button>
-          )}
-        </form>
+        <>
+          <form className="stack gate-form" onSubmit={submitPassphrase}>
+            <div className="gate-intro">
+              <h1>Choose a passphrase</h1>
+              <p className="gate-lead">
+                You'll type this to unlock your diary. A few unrelated words are strong and easy to
+                remember.
+              </p>
+            </div>
+            <PassphraseInput
+              id="sp1"
+              label="Passphrase"
+              value={p1}
+              onChange={setP1}
+              autoComplete="new-password"
+              autoFocus
+              busy={c.busy}
+              describedBy={problem ? 'sp1-hint' : undefined}
+            />
+            {problem && (
+              <p className="hint warn" id="sp1-hint">
+                {problem}
+              </p>
+            )}
+            <PassphraseInput
+              id="sp2"
+              label="Repeat passphrase"
+              value={p2}
+              onChange={setP2}
+              autoComplete="new-password"
+              busy={c.busy}
+              describedBy={mismatch ? 'sp2-hint' : undefined}
+            />
+            {mismatch && (
+              <p className="hint warn" id="sp2-hint">
+                The two passphrases don't match.
+              </p>
+            )}
+            <WorkingButton
+              busy={c.busy}
+              disabled={!p1 || !!problem || p1 !== p2}
+              label="Continue"
+              busyLabel="Generating keys…"
+            />
+          </form>
+          {startOver}
+        </>
       )}
 
       {step === 'words' && (
-        <div className="stack">
-          <h1>Your recovery words</h1>
-          <p>
-            These 24 words unlock your diary if you forget your passphrase. Write them down on
-            paper, in order, and keep them somewhere safe.{' '}
-            <strong>They are shown only once.</strong>
-          </p>
-          <ol className="word-grid">
-            {words.map((w, i) => (
-              <li key={i}>
-                <span className="word-num">{i + 1}</span> {w}
+        <>
+          <div className="stack">
+            <div className="gate-intro">
+              <h1>Your recovery words</h1>
+              <p className="gate-lead">
+                These 24 words are the spare key to your diary. If you ever forget your passphrase,
+                they are the only way back in.
+              </p>
+            </div>
+            <ul className="gate-why">
+              <li>Write them on paper, in order, and keep them somewhere safe.</li>
+              <li>Anyone with these words can open your diary, so don't share them.</li>
+              <li>
+                <strong>They are shown only once.</strong>
               </li>
-            ))}
-          </ol>
-          <button className="ghost" onClick={() => printRecoverySheet()}>
-            Print recovery sheet
-          </button>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={wroteDown}
-              onChange={(e) => setWroteDown(e.target.checked)}
-            />
-            I have written down or printed all 24 words.
-          </label>
-          <button
-            className="primary big"
-            disabled={!wroteDown}
-            onClick={() => {
-              setAnswers(['', '', ''])
-              setPicks(pickThree())
-              setStep('confirm')
-            }}
-          >
-            Continue
-          </button>
-          <RecoverySheet words={words} />
-        </div>
+            </ul>
+            <ol className="word-grid" aria-label="Your 24 recovery words, in order">
+              {words.map((w, i) => (
+                <li key={i}>
+                  <span className="word-num">{i + 1}</span> {w}
+                </li>
+              ))}
+            </ol>
+            <button className="ghost" onClick={() => printRecoverySheet()}>
+              Print recovery sheet
+            </button>
+            <label className="check gate-check">
+              <input
+                type="checkbox"
+                checked={wroteDown}
+                onChange={(e) => setWroteDown(e.target.checked)}
+              />
+              I have written down or printed all 24 words.
+            </label>
+            <button
+              className="primary big gate-primary"
+              disabled={!wroteDown}
+              onClick={() => {
+                setAnswers(['', '', ''])
+                setPicks(pickThree())
+                setStep('confirm')
+              }}
+            >
+              Continue
+            </button>
+            <RecoverySheet words={words} />
+          </div>
+          {startOver}
+        </>
       )}
 
       {step === 'confirm' && (
-        <form className="stack" onSubmit={submitConfirm}>
-          <h1>Check your words</h1>
-          <p>Type these words from your list to show you have them.</p>
-          {picks.map((index, i) => (
-            <div className="field" key={index}>
-              <label htmlFor={`cw${i}`}>Word #{index + 1}</label>
-              <input
-                id={`cw${i}`}
-                value={answers[i]}
-                onChange={(e) => setAnswers(answers.map((a, j) => (j === i ? e.target.value : a)))}
-                autoCapitalize="off"
-                autoCorrect="off"
-                autoComplete="off"
-                spellCheck={false}
-                autoFocus={i === 0}
-              />
-            </div>
-          ))}
+        <form className="stack gate-form" onSubmit={submitConfirm}>
+          <div className="gate-intro">
+            <h1>Check your words</h1>
+            <p className="gate-lead">
+              Type these three words from your list. It shows your copy is right before you rely on
+              it.
+            </p>
+          </div>
+          <div className="gate-word-checks">
+            {picks.map((index, i) => (
+              <div className="field" key={index}>
+                <label htmlFor={`cw${i}`}>Word #{index + 1}</label>
+                <input
+                  id={`cw${i}`}
+                  value={answers[i]}
+                  onChange={(e) =>
+                    setAnswers(answers.map((a, j) => (j === i ? e.target.value : a)))
+                  }
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoFocus={i === 0}
+                  readOnly={c.busy}
+                />
+              </div>
+            ))}
+          </div>
           <ErrorNote message={confirmError} />
           <ErrorNote message={c.error} onClose={() => c.clearError()} />
-          {c.busy ? (
-            <Spinner label="Saving your vault to Google Drive…" />
-          ) : (
-            <button className="primary big" type="submit" disabled={answers.some((a) => !a.trim())}>
-              Create vault
+          <WorkingButton
+            busy={c.busy}
+            disabled={answers.some((a) => !a.trim())}
+            label="Create vault"
+            busyLabel="Saving your vault to Google Drive…"
+          />
+          <div className="gate-links">
+            <button
+              type="button"
+              className="link quiet-link"
+              disabled={c.busy}
+              onClick={() => setStep('words')}
+            >
+              Show the words again
             </button>
-          )}
-          <button type="button" className="link" onClick={() => setStep('words')}>
-            Show the words again
-          </button>
+          </div>
         </form>
       )}
-
-      {step !== 'intro' && step !== 'confirm' && (
-        <button
-          className="link"
-          onClick={() => {
-            c.cancelSetup()
-            setStep('intro')
-          }}
-        >
-          Start over
-        </button>
-      )}
-    </main>
+    </div>
   )
 }

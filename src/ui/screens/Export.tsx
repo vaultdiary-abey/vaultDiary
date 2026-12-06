@@ -150,7 +150,7 @@ export function ExportCard() {
               PDF (print view)
             </label>
           </fieldset>
-          <label className="check">
+          <label className="check switch">
             <input
               type="checkbox"
               checked={includeLocations}

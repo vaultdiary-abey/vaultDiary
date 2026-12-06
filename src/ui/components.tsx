@@ -22,10 +22,18 @@ export function Spinner({ label }: { label?: string }) {
   )
 }
 
-export function ErrorNote({ message, onClose }: { message: string | null; onClose?: () => void }) {
+export function ErrorNote({
+  message,
+  onClose,
+  id,
+}: {
+  message: string | null
+  onClose?: () => void
+  id?: string
+}) {
   if (!message) return null
   return (
-    <div className="note note-error" role="alert">
+    <div className="note note-error" role="alert" id={id}>
       <span>{message}</span>
       {onClose && (
         <IconButton icon="close" label="Dismiss" onClick={onClose} variant="quiet" tip={false} />
@@ -34,8 +42,20 @@ export function ErrorNote({ message, onClose }: { message: string | null; onClos
   )
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`card ${className}`}>{children}</section>
+export function Card({
+  children,
+  className = '',
+  id,
+}: {
+  children: ReactNode
+  className?: string
+  id?: string
+}) {
+  return (
+    <section className={`card ${className}`} id={id}>
+      {children}
+    </section>
+  )
 }
 
 export function PassphraseInput(props: {
@@ -45,12 +65,17 @@ export function PassphraseInput(props: {
   onChange: (v: string) => void
   autoComplete: 'current-password' | 'new-password'
   autoFocus?: boolean
+  /** While the key is being worked out: the field is read-only. */
+  busy?: boolean
+  /** Id of a hint or error that describes the field. */
+  describedBy?: string
+  invalid?: boolean
 }) {
   const [show, setShow] = useState(false)
   return (
     <div className="field">
       <label htmlFor={props.id}>{props.label}</label>
-      <div className="input-row">
+      <div className="input-row passphrase-row">
         <input
           id={props.id}
           type={show ? 'text' : 'password'}
@@ -61,8 +86,15 @@ export function PassphraseInput(props: {
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
+          readOnly={props.busy}
+          aria-describedby={props.describedBy}
+          aria-invalid={props.invalid || undefined}
         />
-        <button type="button" className="ghost small" onClick={() => setShow((s) => !s)}>
+        <button
+          type="button"
+          className="ghost small show-toggle"
+          onClick={() => setShow((s) => !s)}
+        >
           {show ? 'Hide' : 'Show'}
         </button>
       </div>
@@ -170,6 +202,7 @@ export function IconButton({
   tip = true,
   className = '',
   shortcut,
+  tipEnd = false,
   ...rest
 }: {
   icon: IconName
@@ -185,15 +218,18 @@ export function IconButton({
   className?: string
   /** Keyboard shortcut shown in the tooltip. */
   shortcut?: string
+  /** Align the tooltip to the right edge (buttons at the end of a bar). */
+  tipEnd?: boolean
   autoFocus?: boolean
   'aria-controls'?: string
   'aria-haspopup'?: 'dialog' | 'menu' | 'true'
 }) {
   const cls = `icon-btn icon-btn-${variant} ${className}`.trim()
   const tipText = tip ? (shortcut ? `${label} (${shortcut})` : label) : undefined
+  const tipAlign = tipText && tipEnd ? { 'data-tip-end': '' } : {}
   if (href) {
     return (
-      <a className={cls} href={href} aria-label={label} data-tip={tipText} {...rest}>
+      <a className={cls} href={href} aria-label={label} data-tip={tipText} {...tipAlign} {...rest}>
         <Icon name={icon} />
       </a>
     )
@@ -208,6 +244,7 @@ export function IconButton({
       aria-expanded={expanded}
       disabled={disabled}
       data-tip={tipText}
+      {...tipAlign}
       {...rest}
     >
       <Icon name={icon} />

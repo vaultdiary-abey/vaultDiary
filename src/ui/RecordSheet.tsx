@@ -14,7 +14,8 @@ import {
   stopStream,
   type ActiveRecording,
 } from '../media/recorder'
-import { ErrorNote, Spinner } from './components'
+import { ErrorNote, IconButton, Spinner } from './components'
+import { Icon } from './icons'
 import { useController } from './controllerContext'
 
 export type RecordMode = 'audio' | 'video' | 'photo'
@@ -234,14 +235,10 @@ export function RecordSheet(props: {
   return (
     <div className="viewer recorder" role="dialog" aria-modal="true" aria-label={title}>
       <header className="viewer-bar">
-        <button className="ghost small" onClick={() => void cancel()}>
-          Cancel
-        </button>
+        <IconButton icon="close" label="Cancel" onClick={() => void cancel()} />
         <span className="viewer-title">{title}</span>
         {mode !== 'audio' && (stage === 'ready' || stage === 'opening') ? (
-          <button className="ghost small" onClick={flip} aria-label="Switch camera">
-            ⟲ Flip
-          </button>
+          <IconButton icon="flip" label="Switch camera" tipEnd onClick={flip} />
         ) : (
           <span className="bar-spacer" />
         )}
@@ -259,7 +256,7 @@ export function RecordSheet(props: {
         )}
         {mode === 'audio' && (stage === 'ready' || stage === 'recording') && (
           <div className={`mic ${stage === 'recording' ? 'on' : ''}`} aria-hidden="true">
-            🎙
+            <Icon name="mic" size={44} />
           </div>
         )}
         {stage === 'opening' && <Spinner label={`Opening the ${what}…`} />}
@@ -295,12 +292,12 @@ export function RecordSheet(props: {
             </button>
           ) : (
             <button className="primary big" onClick={() => void start()}>
-              ● Record
+              <span className="rec-shape rec-shape-dot" aria-hidden="true" /> Record
             </button>
           ))}
         {stage === 'recording' && (
           <button className="primary big danger-fill" onClick={() => void finish()}>
-            ■ Stop
+            <span className="rec-shape rec-shape-stop" aria-hidden="true" /> Stop
           </button>
         )}
         {stage === 'review' && (

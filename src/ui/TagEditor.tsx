@@ -1,3 +1,4 @@
+import { Icon } from './icons'
 import { useState, type KeyboardEvent } from 'react'
 import { addTag, removeTag, suggestTags, type TagCount } from '../model/tags'
 
@@ -38,7 +39,7 @@ export function TagEditor({
               onClick={() => onChange(removeTag(tags, t))}
               aria-label={`Remove tag ${t}`}
             >
-              ✕
+              <Icon name="close" size={12} />
             </button>
           </span>
         ))}

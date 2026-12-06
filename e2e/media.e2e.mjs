@@ -243,11 +243,11 @@ const attachmentNames = () =>
 
 async function record(button, seconds) {
   await page.getByRole('button', { name: button }).click()
-  await page.getByRole('button', { name: '● Record' }).click()
+  await page.getByRole('button', { name: 'Record', exact: true }).click()
   await page.locator('.rec-status').waitFor()
   await page.waitForTimeout(seconds * 1000)
   const status = await page.locator('.rec-status').innerText()
-  await page.getByRole('button', { name: '■ Stop' }).click()
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
   await page.getByRole('button', { name: 'Keep' }).waitFor()
   return status
 }
@@ -263,9 +263,9 @@ assert(voice && /\.(webm|m4a|ogg)$/.test(voice), `voice note kept as an attachme
 
 status = await record('Video', 1.5)
 await page.getByRole('button', { name: 'Re-take' }).click()
-await page.getByRole('button', { name: '● Record' }).click()
+await page.getByRole('button', { name: 'Record', exact: true }).click()
 await page.waitForTimeout(2000)
-await page.getByRole('button', { name: '■ Stop' }).click()
+await page.getByRole('button', { name: 'Stop', exact: true }).click()
 await page.locator('.recorder video[controls]').waitFor()
 await page.screenshot({ path: `${SHOTS}/m4-video-review.png` })
 await page.getByRole('button', { name: 'Keep' }).click()
@@ -336,7 +336,7 @@ await page.screenshot({ path: `${SHOTS}/m7-timeline.png` })
 await page.getByRole('link', { name: 'Today' }).click()
 await page.getByRole('link', { name: 'New entry', exact: true }).click()
 await page.getByRole('button', { name: 'Video', exact: true }).click()
-await page.getByRole('button', { name: '● Record' }).click()
+await page.getByRole('button', { name: 'Record', exact: true }).click()
 await page.waitForTimeout(3500)
 await page.reload() // the tab is gone mid-recording
 await page.getByLabel('Passphrase').fill(PASS)

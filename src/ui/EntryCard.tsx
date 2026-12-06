@@ -22,6 +22,7 @@ export function EntryCard({
   selected = false,
   dayFirst = true,
   dayLast = true,
+  to,
 }: {
   item: ListItem
   /** 'block': day number + weekday; 'blank': keep the space (same day as the row above);
@@ -32,6 +33,8 @@ export function EntryCard({
   selected?: boolean
   dayFirst?: boolean
   dayLast?: boolean
+  /** Where the row leads; the entry page by default. */
+  to?: string
 }) {
   const d = itemData(item)
   const tags = item.kind === 'entry' ? item.entry.tags : item.summary.tags
@@ -55,7 +58,7 @@ export function EntryCard({
   return (
     <a
       className={cls}
-      href={href({ name: 'entry', id: d.id, edit: false })}
+      href={to ?? href({ name: 'entry', id: d.id, edit: false })}
       data-entry-id={d.id}
       aria-current={selected ? 'true' : undefined}
     >

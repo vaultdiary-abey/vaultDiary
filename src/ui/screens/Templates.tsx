@@ -2,9 +2,10 @@
 import { useState, type FormEvent } from 'react'
 import { liveTemplates, saveTemplate, deleteTemplate, type Template } from '../../model/settings'
 import { tagCounts } from '../../model/tags'
-import { Card, ErrorNote } from '../components'
+import { EmptyState, ErrorNote, IconButton, PageBar } from '../components'
+import { Icon } from '../icons'
 import { useController } from '../controllerContext'
-import { href, navigate } from '../router'
+import { goBack, href, navigate } from '../router'
 import { TagEditor } from '../TagEditor'
 
 function TemplateForm({ template }: { template: Template | null }) {
@@ -37,8 +38,17 @@ function TemplateForm({ template }: { template: Template | null }) {
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
-      <h1>{template ? 'Edit template' : 'New template'}</h1>
+    <form className="stack card template-form" onSubmit={submit}>
+      <PageBar
+        title={template ? 'Edit template' : 'New template'}
+        leading={
+          <IconButton
+            icon="back"
+            label="Back to templates"
+            href={href({ name: 'templates', edit: null })}
+          />
+        }
+      />
       <div className="field">
         <label htmlFor="tpl-name">Template name</label>
         <input
@@ -75,7 +85,7 @@ function TemplateForm({ template }: { template: Template | null }) {
         <TagEditor tags={tags} known={known} onChange={setTags} />
       </div>
       <ErrorNote message={error} onClose={() => setError(null)} />
-      <div className="row">
+      <div className="row form-actions">
         <button className="primary" type="submit">
           Save template
         </button>
@@ -106,37 +116,65 @@ export function Templates({ edit }: { edit: string | null }) {
     )
   }
   return (
-    <div className="page">
-      <h1>Templates</h1>
-      <p className="muted small">
+    <div className="page templates">
+      <PageBar
+        title="Templates"
+        leading={
+          <IconButton
+            icon="back"
+            label="Back to Settings"
+            onClick={() => goBack({ name: 'settings' })}
+          />
+        }
+        actions={
+          templates.length > 0 && (
+            <a
+              className="primary small button-like"
+              href={href({ name: 'templates', edit: 'new' })}
+            >
+              <Icon name="plus" size={16} /> New template
+            </a>
+          )
+        }
+      />
+      <p className="hint">
         Start an entry from a template on the Today page. Templates are encrypted and sync to your
         other devices.
       </p>
-      <Card>
-        {templates.length === 0 ? (
-          <p className="small">No templates yet.</p>
-        ) : (
-          <ul className="template-list">
-            {templates.map((t) => (
-              <li key={t.id}>
-                <a href={href({ name: 'templates', edit: t.id })}>
+      {templates.length === 0 ? (
+        <EmptyState
+          icon="template"
+          title="No templates yet."
+          action={
+            <a
+              className="primary small button-like"
+              href={href({ name: 'templates', edit: 'new' })}
+            >
+              <Icon name="plus" size={16} /> New template
+            </a>
+          }
+        />
+      ) : (
+        <ul className="list-card template-list">
+          {templates.map((t) => (
+            <li key={t.id}>
+              <a className="list-row" href={href({ name: 'templates', edit: t.id })}>
+                <span className="list-row-icon" aria-hidden="true">
+                  <Icon name="template" size={18} />
+                </span>
+                <span className="list-row-main">
                   <strong>{t.name}</strong>
-                  <span className="muted small">
+                  <span className="list-row-sub">
                     {t.title || 'Date · Entry n'}
                     {t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(' ')}` : ''}
                   </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        <a className="primary button-like" href={href({ name: 'templates', edit: 'new' })}>
-          New template
-        </a>
-      </Card>
-      <p>
-        <a href={href({ name: 'settings' })}>‹ Settings</a>
-      </p>
+                </span>
+                <Icon name="chevronRight" size={16} className="list-row-chevron" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

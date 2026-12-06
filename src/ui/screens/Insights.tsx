@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { today } from '../../lib/dates'
 import { moodStats, streaks, yearGrid, yearsWithEntries, dayOfYearLabel } from '../../model/stats'
 import { tagCounts } from '../../model/tags'
-import { Card, ErrorNote, Segmented } from '../components'
+import { Card, ErrorNote, PageBar } from '../components'
+import { MonthCalendar } from './Calendar'
 import { useController } from '../controllerContext'
 import { itemData } from '../itemData'
 import { href, navigate } from '../router'
@@ -46,20 +47,28 @@ function Heatmap({ year, counts }: { year: number; counts: Map<string, number> }
         <table className="heatmap" aria-label={`Days with entries in ${year}`}>
           <thead>
             <tr>
-              <th />
-              {monthAt.map((m, i) => (
-                <th key={i} scope="col" className="heatmap-month">
-                  {m && <span>{m}</span>}
-                </th>
-              ))}
+              <td />
+              {monthAt.map((m, i) =>
+                m ? (
+                  <th key={i} scope="col" className="heatmap-month">
+                    <span>{m}</span>
+                  </th>
+                ) : (
+                  <td key={i} className="heatmap-month" />
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
             {DAYS.map((label, dow) => (
               <tr key={dow}>
-                <th scope="row" className="heatmap-dow">
-                  {label}
-                </th>
+                {label ? (
+                  <th scope="row" className="heatmap-dow">
+                    {label}
+                  </th>
+                ) : (
+                  <td className="heatmap-dow" />
+                )}
                 {weeks.map((w, i) => {
                   const cell = w[dow]
                   if (!cell) return <td key={i} />
@@ -67,7 +76,11 @@ function Heatmap({ year, counts }: { year: number; counts: Map<string, number> }
                   return (
                     <td key={i}>
                       <a
-                        href={href({ name: 'day', date: cell.date })}
+                        href={href({
+                          name: 'insights',
+                          month: cell.date.slice(0, 7),
+                          day: cell.date,
+                        })}
                         className={`heat heat-${cell.level}`}
                         title={text}
                         aria-label={text}
@@ -160,8 +173,8 @@ function Tags() {
     }
   }
   return (
-    <Card>
-      <h2>Tags</h2>
+    <Card className="tags-card">
+      <h2 className="section-label">Tags</h2>
       {tags.length === 0 ? (
         <p className="muted small">No tags yet. Add them while writing an entry.</p>
       ) : (
@@ -173,7 +186,7 @@ function Tags() {
               </a>
               <span className="muted small">{t.count}</span>
               {!c.readOnly && (
-                <button className="ghost small" onClick={() => void rename(t.tag)}>
+                <button className="link small-link" onClick={() => void rename(t.tag)}>
                   Rename
                 </button>
               )}
@@ -187,67 +200,72 @@ function Tags() {
   )
 }
 
-export function Insights({ year: requested }: { year: number | null }) {
+/**
+ * The Insights tab: the month calendar first, then the insights for the calendar's year
+ * (streaks, days with entries, mood) and the tag list.
+ */
+export function Insights({ month: requested, day }: { month: string | null; day: string | null }) {
   const c = useController()
   const list = c.session?.list() ?? []
   const counts = c.session?.dayCounts() ?? new Map<string, number>()
   const todayStr = today()
   const thisYear = Number(todayStr.slice(0, 4))
+  const month = requested ?? todayStr.slice(0, 7)
+  const year = Number(month.slice(0, 4))
   const years = yearsWithEntries(counts.keys(), thisYear)
-  const year = requested ?? thisYear
   const st = streaks(counts.keys(), todayStr)
   const moods = list.map((i) => {
     const d = itemData(i)
     return { date: d.date, mood: d.mood }
   })
   const wroteToday = counts.has(todayStr)
+  const toYear = (y: number) =>
+    navigate({ name: 'insights', month: y === thisYear ? null : `${y}-12`, day: null })
 
   return (
     <div className="page insights">
-      <Segmented
-        label="Calendar or insights"
-        value="insights"
-        options={[
-          { value: 'calendar', label: 'Calendar', href: href({ name: 'calendar', month: null }) },
-          { value: 'insights', label: 'Insights', href: href({ name: 'insights', year: null }) },
-        ]}
-      />
-      <h1>Insights</h1>
-      <div className="stat-tiles">
-        <div className="stat-tile">
-          <span className="stat-value">{st.current}</span>
-          <span className="stat-label">
-            day{st.current === 1 ? '' : 's'} in a row
-            {st.current > 0 && !wroteToday ? ' (write today to keep it)' : ''}
-          </span>
+      <PageBar title="Insights" />
+      <MonthCalendar month={month} selected={day} />
+      <div className="insights-grid">
+        <div className="stat-tiles">
+          <div className="stat-tile">
+            <span className="stat-value">{st.current}</span>
+            <span className="stat-label">
+              day{st.current === 1 ? '' : 's'} in a row
+              {st.current > 0 && !wroteToday ? ' (write today to keep it)' : ''}
+            </span>
+          </div>
+          <div className="stat-tile">
+            <span className="stat-value">{st.longest}</span>
+            <span className="stat-label">longest streak</span>
+          </div>
         </div>
-        <div className="stat-tile">
-          <span className="stat-value">{st.longest}</span>
-          <span className="stat-label">longest streak</span>
-        </div>
+        <Card className="heat-card">
+          <div className="card-head">
+            <h2 className="section-label">Days with entries</h2>
+            {years.length > 1 && (
+              <select
+                className="bar-select"
+                aria-label="Year"
+                value={year}
+                onChange={(e) => toYear(Number(e.target.value))}
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <Heatmap year={year} counts={counts} />
+        </Card>
+        <Card className="mood-card">
+          <h2 className="section-label">Mood in {year}</h2>
+          <MoodBars year={year} items={moods} />
+        </Card>
+        <Tags />
       </div>
-      <Card>
-        <div className="row-between">
-          <h2>Days with entries</h2>
-          <select
-            aria-label="Year"
-            value={year}
-            onChange={(e) => navigate({ name: 'insights', year: Number(e.target.value) })}
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </div>
-        <Heatmap year={year} counts={counts} />
-      </Card>
-      <Card>
-        <h2>Mood in {year}</h2>
-        <MoodBars year={year} items={moods} />
-      </Card>
-      <Tags />
     </div>
   )
 }

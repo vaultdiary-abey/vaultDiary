@@ -260,7 +260,7 @@ assert(
   widths.length === 2 && widths.every((w) => w === 320),
   `PDF print view uses the viewing copies (${widths})`,
 )
-await page.getByRole('button', { name: '✕ Close' }).click()
+await page.getByRole('button', { name: 'Close', exact: true }).click()
 
 const [bk] = await Promise.all([
   page.waitForEvent('download', { timeout: 60000 }),

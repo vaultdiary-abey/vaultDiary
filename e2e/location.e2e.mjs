@@ -237,7 +237,7 @@ assert(
   (await page.locator('.print-place', { hasText: 'Home' }).count()) >= 1,
   'the PDF shows the label under the date',
 )
-await page.getByRole('button', { name: '✕ Close' }).click()
+await page.getByRole('button', { name: 'Close', exact: true }).click()
 
 assert(
   await page

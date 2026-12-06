@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type MouseEvent } from 'react'
 import type { StorageReport } from '../../core/controller'
 import {
   AUTO_LOCK_CHOICES,
@@ -27,7 +27,8 @@ import {
 } from '../../core/prefs'
 import { passphraseProblem } from '../../crypto/vault'
 import { formatBytes } from '../../lib/download'
-import { Card, ErrorNote, PassphraseInput, Spinner } from '../components'
+import { Card, ErrorNote, PageBar, PassphraseInput, Spinner } from '../components'
+import { Icon, type IconName } from '../icons'
 import { useController } from '../controllerContext'
 import { liveTemplates, setAddLocation, setShowPrompts } from '../../model/settings'
 import { geolocationAvailable } from '../../location/locate'
@@ -56,136 +57,142 @@ function Preferences() {
     if (value !== 'off') setLastNudgeTime(value)
   }
   return (
-    <Card>
-      <h2>This device</h2>
-      <div className="field">
-        <label htmlFor="autolock">Lock after being idle for</label>
-        <select
-          id="autolock"
-          value={minutes}
-          onChange={(e) => {
-            const n = Number(e.target.value)
-            setMinutes(n)
-            setAutoLockMinutes(n)
-          }}
-        >
-          {AUTO_LOCK_CHOICES.map((n) => (
-            <option key={n} value={n}>
-              {n} {n === 1 ? 'minute' : 'minutes'}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="field">
-        <label htmlFor="theme">Theme</label>
-        <select
-          id="theme"
-          value={theme}
-          onChange={(e) => {
-            const t = e.target.value as Theme
-            setThemeState(t)
-            setTheme(t)
-          }}
-        >
-          <option value="system">Match system</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </div>
-      <fieldset className="field accent-picker">
-        <legend>Colour</legend>
-        <div className="swatches">
-          {ACCENTS.map((a) => (
-            <label key={a.id} className="swatch" data-accent-swatch={a.id}>
-              <input
-                type="radio"
-                name="accent"
-                value={a.id}
-                checked={accent === a.id}
-                onChange={() => {
-                  setAccentState(a.id)
-                  setAccent(a.id)
-                }}
-              />
-              <span className="swatch-dot" aria-hidden="true" />
-              <span className="swatch-label">{a.label}</span>
-            </label>
-          ))}
+    <>
+      <Card id="set-appearance">
+        <h2>Appearance</h2>
+        <p className="hint card-intro">Only on this device.</p>
+        <div className="field setting">
+          <label htmlFor="theme">Theme</label>
+          <select
+            id="theme"
+            value={theme}
+            onChange={(e) => {
+              const t = e.target.value as Theme
+              setThemeState(t)
+              setTheme(t)
+            }}
+          >
+            <option value="system">Match system</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
         </div>
-      </fieldset>
-      <div className="field">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={dots}
-            onChange={(e) => {
-              setDotsState(e.target.checked)
-              setDots(e.target.checked)
-            }}
-          />{' '}
-          Dotted background
-        </label>
-      </div>
-      <div className="field">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={plant}
-            onChange={(e) => {
-              setPlantState(e.target.checked)
-              setTimelinePlant(e.target.checked)
-            }}
-          />{' '}
-          Timeline plant
-        </label>
-        <p className="hint">
-          A pothos that grows along the Timeline as you write. Decoration only; nothing is stored.
-        </p>
-      </div>
-      <div className="field">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={nudge !== 'off'}
-            onChange={(e) => changeNudge(e.target.checked ? lastNudgeTime : 'off')}
-          />{' '}
-          Remind me to write when I open the app
-        </label>
-        {nudge !== 'off' && (
-          <>
-            <label htmlFor="nudgetime">If there's no entry yet after</label>
+        <fieldset className="field accent-picker">
+          <legend>Colour</legend>
+          <div className="swatches">
+            {ACCENTS.map((a) => (
+              <label key={a.id} className="swatch" data-accent-swatch={a.id}>
+                <input
+                  type="radio"
+                  name="accent"
+                  value={a.id}
+                  checked={accent === a.id}
+                  onChange={() => {
+                    setAccentState(a.id)
+                    setAccent(a.id)
+                  }}
+                />
+                <span className="swatch-dot" aria-hidden="true" />
+                <span className="swatch-label">{a.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="field">
+          <label className="check switch">
             <input
-              id="nudgetime"
-              type="time"
-              value={nudge}
-              onChange={(e) => e.target.value && changeNudge(e.target.value)}
-            />
-          </>
-        )}
-        <p className="hint">A gentle banner on the Today view. No notifications are sent.</p>
-      </div>
-      <div className="field">
-        <label htmlFor="maxvideo">Longest video to record</label>
-        <select
-          id="maxvideo"
-          value={maxVideo}
-          onChange={(e) => {
-            const n = Number(e.target.value)
-            setMaxVideo(n)
-            setMaxVideoMinutes(n)
-          }}
-        >
-          {MAX_VIDEO_CHOICES.map((n) => (
-            <option key={n} value={n}>
-              {n} {n === 1 ? 'minute' : 'minutes'}
-            </option>
-          ))}
-        </select>
-        <p className="hint">
-          Recording stops by itself at this length. Video is roughly 20 MB a minute.
-        </p>
-      </div>
-    </Card>
+              type="checkbox"
+              checked={dots}
+              onChange={(e) => {
+                setDotsState(e.target.checked)
+                setDots(e.target.checked)
+              }}
+            />{' '}
+            Dotted background
+          </label>
+        </div>
+        <div className="field">
+          <label className="check switch">
+            <input
+              type="checkbox"
+              checked={plant}
+              onChange={(e) => {
+                setPlantState(e.target.checked)
+                setTimelinePlant(e.target.checked)
+              }}
+            />{' '}
+            Timeline plant
+          </label>
+          <p className="hint">
+            A pothos that grows along the Timeline as you write. Decoration only; nothing is stored.
+          </p>
+        </div>
+      </Card>
+      <Card id="set-device">
+        <h2>This device</h2>
+        <div className="field setting">
+          <label htmlFor="autolock">Lock after being idle for</label>
+          <select
+            id="autolock"
+            value={minutes}
+            onChange={(e) => {
+              const n = Number(e.target.value)
+              setMinutes(n)
+              setAutoLockMinutes(n)
+            }}
+          >
+            {AUTO_LOCK_CHOICES.map((n) => (
+              <option key={n} value={n}>
+                {n} {n === 1 ? 'minute' : 'minutes'}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label className="check switch">
+            <input
+              type="checkbox"
+              checked={nudge !== 'off'}
+              onChange={(e) => changeNudge(e.target.checked ? lastNudgeTime : 'off')}
+            />{' '}
+            Remind me to write when I open the app
+          </label>
+          {nudge !== 'off' && (
+            <div className="setting sub-setting">
+              <label htmlFor="nudgetime">If there's no entry yet after</label>
+              <input
+                id="nudgetime"
+                type="time"
+                value={nudge}
+                onChange={(e) => e.target.value && changeNudge(e.target.value)}
+              />
+            </div>
+          )}
+          <p className="hint">A gentle banner on the Today view. No notifications are sent.</p>
+        </div>
+        <div className="field setting">
+          <label htmlFor="maxvideo">Longest video to record</label>
+          <select
+            id="maxvideo"
+            value={maxVideo}
+            onChange={(e) => {
+              const n = Number(e.target.value)
+              setMaxVideo(n)
+              setMaxVideoMinutes(n)
+            }}
+          >
+            {MAX_VIDEO_CHOICES.map((n) => (
+              <option key={n} value={n}>
+                {n} {n === 1 ? 'minute' : 'minutes'}
+              </option>
+            ))}
+          </select>
+          <p className="hint">
+            Recording stops by itself at this length. Video is roughly 20 MB a minute.
+          </p>
+        </div>
+      </Card>
+    </>
   )
 }
 
@@ -219,7 +226,7 @@ function ChangePassphrase() {
   }
 
   return (
-    <Card>
+    <Card id="set-passphrase">
       <h2>Change passphrase</h2>
       <p className="muted small">
         Only the key wrapper in vault.json changes; your entries are not re-encrypted. Your recovery
@@ -288,7 +295,7 @@ function Storage() {
     }
   }
   return (
-    <Card>
+    <Card id="set-storage">
       <h2>Storage</h2>
       {report && (
         <dl className="facts">
@@ -330,7 +337,7 @@ function Backup() {
   const { progress, error, setError, run } = useBackup()
   const last = useLastBackup()
   return (
-    <Card>
+    <Card id="set-backup">
       <h2 id="backup">Backup and recovery</h2>
       <p className="muted small">
         The backup is a zip of your whole vault exactly as stored in Drive — still encrypted,
@@ -365,13 +372,13 @@ function Writing() {
   if (!session || c.readOnly) return null
   const n = liveTemplates(session.settings).length
   return (
-    <Card>
+    <Card id="set-writing">
       <h2>Templates and prompts</h2>
       <p className="small">
         {n ? `${n} template${n === 1 ? '' : 's'}.` : 'No templates yet.'}{' '}
         <a href={href({ name: 'templates', edit: null })}>Manage templates</a>
       </p>
-      <label className="check">
+      <label className="check switch">
         <input
           type="checkbox"
           checked={session.settings.showPrompts.value}
@@ -401,9 +408,9 @@ function LocationSettings() {
   if (!session || c.readOnly) return null
   const on = session.settings.addLocation.value
   return (
-    <Card>
+    <Card id="set-location">
       <h2>Location</h2>
-      <label className="check">
+      <label className="check switch">
         <input
           type="checkbox"
           checked={on}
@@ -443,7 +450,7 @@ function LocationSettings() {
 
 function About() {
   return (
-    <Card>
+    <Card id="set-about">
       <h2>About</h2>
       <p className="small">
         Vault Diary · format VDV1 · no analytics, no trackers. Everything is encrypted on your
@@ -464,6 +471,9 @@ function About() {
         </a>
         . The list is part of the app and is searched on your device; nothing is looked up online.
       </p>
+      <p className="small">
+        <a href={href({ name: 'streamtest' })}>Test video streaming on this device</a>
+      </p>
     </Card>
   )
 }
@@ -473,7 +483,7 @@ function SyncDetails() {
   const s = c.sync?.status
   if (!s) return null
   return (
-    <Card>
+    <Card id="set-sync">
       <h2>Sync</h2>
       <dl className="facts">
         <dt>Google account</dt>
@@ -520,7 +530,7 @@ function DangerZone() {
     await c.forgetDevice()
   }
   return (
-    <Card>
+    <Card id="set-remove" className="danger-card">
       <h2>Remove from this device</h2>
       <p className="muted small">
         Deletes the offline copy from this browser and signs out of Google. Your diary stays in
@@ -533,29 +543,74 @@ function DangerZone() {
   )
 }
 
+const SECTIONS: { id: string; label: string; icon: IconName }[] = [
+  { id: 'set-appearance', label: 'Appearance', icon: 'sparkle' },
+  { id: 'set-device', label: 'This device', icon: 'settings' },
+  { id: 'set-writing', label: 'Writing', icon: 'edit' },
+  { id: 'set-location', label: 'Location and places', icon: 'pin' },
+  { id: 'set-sync', label: 'Sync', icon: 'sync' },
+  { id: 'set-security', label: 'Passkeys and passphrase', icon: 'lock' },
+  { id: 'set-storage', label: 'Storage', icon: 'cloudOk' },
+  { id: 'set-backup', label: 'Backup and export', icon: 'download' },
+  { id: 'set-about', label: 'About', icon: 'more' },
+]
+
+/** Wide screens: a short index of the sections, so the long page is easy to jump around. */
+function SettingsIndex() {
+  const go = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
+    const el = document.getElementById(id)
+    if (!el) return
+    e.preventDefault()
+    el.scrollIntoView({ block: 'start' })
+    const heading = el.querySelector<HTMLElement>('h2')
+    if (heading) {
+      heading.tabIndex = -1
+      heading.focus({ preventScroll: true })
+    }
+  }
+  return (
+    <nav className="settings-index" aria-label="Settings sections">
+      <ul>
+        {SECTIONS.map((s) => (
+          <li key={s.id}>
+            <a href={href({ name: 'settings' })} onClick={(e) => go(e, s.id)}>
+              <Icon name={s.icon} size={16} />
+              {s.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
 export function Settings() {
   const c = useController()
   return (
     <div className="page settings">
-      <h1>Settings</h1>
-      {c.readOnly && <p className="note">This is a read-only build: editing is turned off.</p>}
-      <BackupReminder />
-      <Preferences />
-      <Writing />
-      <LocationSettings />
-      <Places />
-      <SyncDetails />
-      <Passkeys />
-      {!c.readOnly && <ChangePassphrase />}
-      <Storage />
-      <ViewCopies />
-      <Backup />
-      <ExportCard />
-      <DangerZone />
-      <p className="muted small center">
-        <a href={href({ name: 'streamtest' })}>Test video streaming on this device</a>
-      </p>
-      <About />
+      <PageBar title="Settings" />
+      <div className="settings-layout">
+        <SettingsIndex />
+        <div className="settings-main">
+          {c.readOnly && <p className="note">This is a read-only build: editing is turned off.</p>}
+          <BackupReminder />
+          <Preferences />
+          <Writing />
+          <LocationSettings />
+          <Places />
+          <SyncDetails />
+          <div id="set-security" className="settings-group">
+            <Passkeys />
+            {!c.readOnly && <ChangePassphrase />}
+          </div>
+          <Storage />
+          <ViewCopies />
+          <Backup />
+          <ExportCard />
+          <About />
+          <DangerZone />
+        </div>
+      </div>
     </div>
   )
 }
