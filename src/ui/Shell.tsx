@@ -164,10 +164,10 @@ function tabs(wide: boolean): Tab[] {
       match: wide ? ['timeline', 'places', 'entry', 'new'] : ['timeline', 'places'],
     },
     {
-      route: { name: 'calendar', month: null },
-      label: 'Calendar',
-      icon: 'calendar',
-      match: ['calendar', 'insights'],
+      route: { name: 'insights', month: null, day: null },
+      label: 'Insights',
+      icon: 'insights',
+      match: ['insights'],
     },
     {
       route: { name: 'settings' },
@@ -224,7 +224,9 @@ function ShortcutSheet({ onClose }: { onClose: () => void }) {
 
 /** The current entry id, if the route shows one. */
 function routeEntry(route: Route): string | null {
-  return route.name === 'entry' ? route.id : null
+  if (route.name === 'entry') return route.id
+  if (route.name === 'insights') return route.entry ?? null
+  return null
 }
 
 function useShortcuts(route: Route, wide: boolean, openHelp: () => void) {
@@ -257,6 +259,14 @@ function useShortcuts(route: Route, wide: boolean, openHelp: () => void) {
           e.preventDefault()
           if (wide) navigate({ name: 'timeline', tag: null })
           else history.back()
+        } else if (route.name === 'insights' && route.day) {
+          // the open entry closes back to its day; the day closes back to the month
+          e.preventDefault()
+          navigate(
+            route.entry
+              ? { name: 'insights', month: route.month, day: route.day }
+              : { name: 'insights', month: route.month, day: null },
+          )
         }
         return
       }
@@ -280,7 +290,12 @@ function useShortcuts(route: Route, wide: boolean, openHelp: () => void) {
         const next = key === 'j' ? (i < 0 ? 0 : i + 1) : i < 0 ? 0 : i - 1
         if (next < 0 || next >= order.length) return
         e.preventDefault()
-        navigate({ name: 'entry', id: order[next], edit: false }, cur !== null)
+        navigate(
+          route.name === 'insights' && route.day
+            ? { name: 'insights', month: route.month, day: route.day, entry: order[next] }
+            : { name: 'entry', id: order[next], edit: false },
+          cur !== null,
+        )
         requestAnimationFrame(() =>
           document
             .querySelector(`[data-entry-id="${order[next]}"]`)
@@ -294,7 +309,7 @@ function useShortcuts(route: Route, wide: boolean, openHelp: () => void) {
 }
 
 /** Phone: the floating "New entry" button is shown on these screens. */
-const FAB_ROUTES: Route['name'][] = ['day', 'timeline', 'calendar', 'insights', 'places']
+const FAB_ROUTES: Route['name'][] = ['day', 'timeline', 'insights', 'places']
 
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   const c = useController()
@@ -302,8 +317,9 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const [help, setHelp] = useState(false)
   useShortcuts(route, wide, () => setHelp(true))
-  const newDate = route.name === 'day' ? route.date : null
-  const split = wide && ['entry', 'timeline', 'new'].includes(route.name)
+  const newDate =
+    route.name === 'day' ? route.date : route.name === 'insights' ? (route.day ?? null) : null
+  const split = wide && ['entry', 'timeline', 'new', 'insights'].includes(route.name)
   const editing = route.name === 'entry' && route.edit
   return (
     <div className={`shell${editing ? ' is-editing' : ''}${split ? ' has-split' : ''}`}>

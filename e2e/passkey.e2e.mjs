@@ -146,7 +146,6 @@ assert(true, 'passkey unlock works offline')
 
 console.log('Passphrase still works; changing it keeps the passkey')
 await page.getByRole('button', { name: 'Lock now' }).click()
-await page.getByRole('button', { name: 'Use passphrase' }).click()
 await page.getByLabel('Passphrase').fill(PASS)
 await page.getByRole('button', { name: 'Unlock', exact: true }).click()
 await page.getByRole('link', { name: 'Settings' }).click()

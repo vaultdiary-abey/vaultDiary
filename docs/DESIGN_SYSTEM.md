@@ -102,7 +102,9 @@ fixed palettes; they are not tied to the accent.
   `--shadow-3` (popovers, sheets, toasts, FAB).
 - Motion: `--dur-1` 120 ms (hover, press), `--dur-2` 200 ms (fades, popovers), `--dur-3` 320 ms
   (sheets); easing `--ease`. All animation and transition is cut to ~0 under
-  `prefers-reduced-motion: reduce`. List rows never animate.
+  `prefers-reduced-motion: reduce`. List rows never animate. Unlock → diary is one crossfade:
+  a copy of the gate (with nothing typed in it) fades out over the diary in `--dur-3`, so there
+  is no blank frame and no jump; with reduced motion the diary simply appears.
 - Layout: `--topbar-h` 52, `--tabbar-h` 60, `--rail-w` 72, `--sidebar-w` 224, `--list-w` 392
   (420 from 1500 px), `--read-w` 700 (reading and writing width), `--control-h` 36,
   `--tap` 36 → 44 on touch screens (`pointer: coarse`), `--group-head-h` 36.
@@ -113,15 +115,21 @@ fixed palettes; they are not tied to the accent.
 
 | Width       | Navigation                                                                                         | Content                                                                                          |
 | ----------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| < 700 px    | bottom tab bar (Today, Timeline, Calendar, Settings), pill on the active tab, floating "New entry" | full width, 16 px padding                                                                        |
+| < 700 px    | bottom tab bar (Today, Timeline, Insights, Settings), pill on the active tab, floating "New entry" | full width, 16 px padding                                                                        |
 | 700–1100 px | icon rail; labels as tooltips on hover/focus; "New entry" at the top                               | centred, `--read-w`                                                                              |
 | > 1100 px   | sidebar with icons and labels                                                                      | Timeline is two panes: list (392–420 px) and the open entry or editor, each scrolling on its own |
 
 It is one `<nav>` restyled by media queries, so nothing re-mounts when the window is resized.
 JavaScript only decides whether to render the two-pane Timeline (`useWide()`, read synchronously
-on first render: no jump). Calendar and Insights share the third tab, with a segmented control to
-switch. On phones the editor is full screen (no tab bar); its toolbar sits above the keyboard
-(`--kb-inset`, from `visualViewport`).
+on first render: no jump). The third tab, Insights, opens with the month calendar and has the
+insights below it. Choosing a day opens that day's entries: on its own page on phones and tablets
+(Back returns to the month), in the right pane on desktop (> 1100 px), where an entry then opens in
+the same pane. On phones the editor is full screen (no tab bar); its toolbar sits above the
+keyboard (`--kb-inset`, from `visualViewport`).
+
+The screens before the diary is open (sign in, create vault, unlock) share one frame: a centred
+card of 440 px on the paper with the logo on top, and from 900 px a 176 px side panel with a
+pothos vine. The frame stays mounted across those screens; only the card's content fades.
 
 ## Components
 
@@ -142,6 +150,12 @@ switch. On phones the editor is full screen (no tab bar); its toolbar sits above
 | **Setting row**       | `.field.setting`, `.setting`                | Label on the left, select or input on the right; stacks below 380 px. Hints span the full row.                                                                                                         |
 | **Switch**            | `label.check.switch > input[type=checkbox]` | A native checkbox drawn as a switch (keyboard and screen readers see a checkbox). Off track `--text-3` (≥ 3:1), on track the accent. Falls back to the plain checkbox in forced-colours mode.          |
 | **Section index**     | `SettingsIndex` in `Settings.tsx`           | Wide screens (≥ 1000 px): sticky list of section links beside a long page; moves focus to the section heading.                                                                                         |
+| **Month calendar**    | `MonthCalendar` in `Calendar.tsx`           | Card with the month, entry count, This month / previous / next. Days with entries tinted, today ringed, the chosen day filled; each day is a link named with its date and count.                       |
+| **Day entries**       | `DayEntries` in `Calendar.tsx`              | A day's entries as a joined list, with previous / next day. Its own page with Back on narrow screens; `inline` in the desktop right pane with Close (Esc).                                             |
+| **Gate frame**        | `GateLayout` in `Gate.tsx`                  | Card, `Logo` and wordmark, the vine panel (`GateVine`, ≥ 900 px). The vine grows in once per page load, never under reduced motion. On leaving it crossfades out (see Shadows, motion).                |
+| **Step indicator**    | `GateSteps` in `Gate.tsx`                   | "1 Passphrase → 2 Recovery words → 3 Confirm" as an ordered list; `aria-current="step"`, done steps get a check. Below 460 px only the current step keeps its name.                                    |
+| **Working button**    | `.gate-primary[aria-busy]`                  | While a key is worked out the primary button shows a spinner and "Unlocking…" in place, keeps its colour, and a quiet line under it says why it takes a moment. Nothing around it moves.               |
+| **Quiet link**        | `.quiet-link`                               | Secondary actions on the gate screens ("Use recovery words instead"): small, `--text-2`, underlined, `--tap` tall.                                                                                     |
 | **Icons**             | `icons.tsx`                                 | Inline SVG, 24 grid, 1.75 stroke, `currentColor`, `aria-hidden`. No icon fonts or CDNs (CSP).                                                                                                          |
 
 ## Keyboard (desktop)
@@ -168,7 +182,7 @@ there is a "Skip to content" link.
   1280 px, light and dark, in all four accents.
 - **Touch:** on `pointer: coarse` every control is at least 44 × 44 px (`--tap`), except inline
   links inside running text and the cells of the Insights heatmap (a dense chart; every day is
-  also one tap away in Calendar).
+  also one tap away in the calendar above it).
 - **Focus not hidden:** `scroll-padding` keeps focused and scrolled-to elements clear of the
   sticky top bar and, on phones, of the tab bar and the floating New entry button.
 - **Landmarks:** skip link, one `nav`, one `main` (the floating button sits inside it), one `h1`
@@ -178,12 +192,14 @@ there is a "Skip to content" link.
 ## Status
 
 Stage A covered the shell, Today, Timeline (two-pane on desktop), the entry view and the
-editor. Stage B moved Calendar, Insights, Settings, Places, Templates, the lock, sign-in and
-setup screens, the attachment viewer and the recorder onto the same components; the legacy
-token aliases (`--muted`, `--radius`, `--shadow*`) are gone.
+editor. Stage B moved Insights (with the calendar), Settings, Places, Templates, the sign-in,
+create-vault and unlock screens, the attachment viewer and the recorder onto the same
+components; the legacy token aliases (`--muted`, `--radius`, `--shadow*`) are gone.
 
 ## Decisions (confirmed after Stage A)
 
 - The phone editor is full screen: the tab bar is hidden while writing.
-- Calendar and Insights share one tab, with a segmented control to switch.
+- One tab for the calendar and insights. During Stage B this became one page with no switch:
+  the tab is named Insights, the calendar comes first and the insights follow below it; a day
+  opens as its own page on phones and in the right pane on desktop.
 - The darker light-mode Sage (`#356b4e`) and Clay (`#9e4a30`) accents stay.

@@ -157,7 +157,6 @@ await page.screenshot({ path: `${SHOTS}/c2-filters.png`, fullPage: true })
 await page.getByRole('button', { name: 'Clear all filters' }).click()
 
 console.log('Insights')
-await page.getByRole('link', { name: 'Calendar' }).click()
 await page.getByRole('link', { name: 'Insights' }).click()
 await page.locator('.stat-value').first().waitFor()
 const tiles = await page.locator('.stat-value').allInnerTexts()

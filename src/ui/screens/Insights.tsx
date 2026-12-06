@@ -4,7 +4,7 @@ import { today } from '../../lib/dates'
 import { moodStats, streaks, yearGrid, yearsWithEntries, dayOfYearLabel } from '../../model/stats'
 import { tagCounts } from '../../model/tags'
 import { Card, ErrorNote, PageBar } from '../components'
-import { CalendarTabs } from './Calendar'
+import { MonthCalendar } from './Calendar'
 import { useController } from '../controllerContext'
 import { itemData } from '../itemData'
 import { href, navigate } from '../router'
@@ -76,7 +76,11 @@ function Heatmap({ year, counts }: { year: number; counts: Map<string, number> }
                   return (
                     <td key={i}>
                       <a
-                        href={href({ name: 'day', date: cell.date })}
+                        href={href({
+                          name: 'insights',
+                          month: cell.date.slice(0, 7),
+                          day: cell.date,
+                        })}
                         className={`heat heat-${cell.level}`}
                         title={text}
                         aria-label={text}
@@ -196,44 +200,32 @@ function Tags() {
   )
 }
 
-export function Insights({ year: requested }: { year: number | null }) {
+/**
+ * The Insights tab: the month calendar first, then the insights for the calendar's year
+ * (streaks, days with entries, mood) and the tag list.
+ */
+export function Insights({ month: requested, day }: { month: string | null; day: string | null }) {
   const c = useController()
   const list = c.session?.list() ?? []
   const counts = c.session?.dayCounts() ?? new Map<string, number>()
   const todayStr = today()
   const thisYear = Number(todayStr.slice(0, 4))
+  const month = requested ?? todayStr.slice(0, 7)
+  const year = Number(month.slice(0, 4))
   const years = yearsWithEntries(counts.keys(), thisYear)
-  const year = requested ?? thisYear
   const st = streaks(counts.keys(), todayStr)
   const moods = list.map((i) => {
     const d = itemData(i)
     return { date: d.date, mood: d.mood }
   })
   const wroteToday = counts.has(todayStr)
+  const toYear = (y: number) =>
+    navigate({ name: 'insights', month: y === thisYear ? null : `${y}-12`, day: null })
 
   return (
     <div className="page insights">
-      <PageBar
-        title="Insights"
-        sub={String(year)}
-        actions={
-          years.length > 1 && (
-            <select
-              className="bar-select"
-              aria-label="Year"
-              value={year}
-              onChange={(e) => navigate({ name: 'insights', year: Number(e.target.value) })}
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          )
-        }
-      />
-      <CalendarTabs value="insights" />
+      <PageBar title="Insights" />
+      <MonthCalendar month={month} selected={day} />
       <div className="insights-grid">
         <div className="stat-tiles">
           <div className="stat-tile">
@@ -249,7 +241,23 @@ export function Insights({ year: requested }: { year: number | null }) {
           </div>
         </div>
         <Card className="heat-card">
-          <h2 className="section-label">Days with entries</h2>
+          <div className="card-head">
+            <h2 className="section-label">Days with entries</h2>
+            {years.length > 1 && (
+              <select
+                className="bar-select"
+                aria-label="Year"
+                value={year}
+                onChange={(e) => toYear(Number(e.target.value))}
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
           <Heatmap year={year} counts={counts} />
         </Card>
         <Card className="mood-card">

@@ -8,8 +8,10 @@ export type Route =
   | { name: 'timeline'; tag: string | null; place?: string | null }
   /** Places entries were written at, with counts (Timeline → Places). */
   | { name: 'places' }
-  | { name: 'insights'; year: number | null }
-  | { name: 'calendar'; month: string | null }
+  /** The Insights tab: a month calendar, then the year's insights. A chosen day shows its
+   *  entries (its own page on narrow screens, the right pane on desktop, where `entry` can also
+   *  be open). Old #/calendar and #/insights/<year> links still land here. */
+  | { name: 'insights'; month: string | null; day?: string | null; entry?: string | null }
   | { name: 'settings' }
   /** Diagnostics: does streaming playback work in this browser? Works locked or unlocked. */
   | { name: 'streamtest' }
@@ -52,9 +54,21 @@ export function parseRoute(hash: string): Route {
     case 'places':
       return { name: 'places' }
     case 'insights':
-      return { name: 'insights', year: a && /^\d{4}$/.test(a) ? Number(a) : null }
-    case 'calendar':
-      return { name: 'calendar', month: a && /^\d{4}-\d{2}$/.test(a) ? a : null }
+    case 'calendar': {
+      const day = date(a)
+      if (day) {
+        const entry = b && /^[0-9a-f]{32}$/.test(b) ? b : null
+        return { name: 'insights', month: day.slice(0, 7), day, entry }
+      }
+      if (a && /^\d{4}-\d{2}$/.test(a)) return { name: 'insights', month: a, day: null }
+      // an old year link (#/insights/2025): that year's last month, or this month this year
+      if (a && /^\d{4}$/.test(a)) {
+        const now = new Date()
+        const month = Number(a) === now.getFullYear() ? null : `${a}-12`
+        return { name: 'insights', month, day: null }
+      }
+      return { name: 'insights', month: null, day: null }
+    }
     case 'settings':
       return { name: 'settings' }
     case 'stream-test':
@@ -84,9 +98,8 @@ export function href(route: Route): string {
     case 'places':
       return '#/places'
     case 'insights':
-      return route.year ? `#/insights/${route.year}` : '#/insights'
-    case 'calendar':
-      return route.month ? `#/calendar/${route.month}` : '#/calendar'
+      if (route.day) return `#/insights/${route.day}${route.entry ? `/${route.entry}` : ''}`
+      return route.month ? `#/insights/${route.month}` : '#/insights'
     case 'settings':
       return '#/settings'
     case 'streamtest':

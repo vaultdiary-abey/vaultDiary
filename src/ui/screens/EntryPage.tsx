@@ -34,7 +34,7 @@ import { Icon } from '../icons'
 import { modKey, SAVE_EVENT } from '../shortcuts'
 import { useWide } from '../useMedia'
 import { useController } from '../controllerContext'
-import { goBack, href, navigate } from '../router'
+import { goBack, href, navigate, type Route } from '../router'
 import { LocationChip, LocationSheet } from '../Location'
 import {
   geolocationAvailable,
@@ -95,7 +95,16 @@ function isBlank(e: Entry): boolean {
   return !e.title.trim() && !e.body.trim() && e.attachments.length === 0 && e.mood === null
 }
 
-export function EntryPage({ id, edit }: { id: string; edit: boolean }) {
+export function EntryPage({
+  id,
+  edit,
+  closeTo,
+}: {
+  id: string
+  edit: boolean
+  /** Desktop: where Close (and Delete) lead; the Timeline by default. */
+  closeTo?: Route
+}) {
   const c = useController()
   const session = c.session
   const entry = session?.entries.get(id) ?? drafts.get(id)
@@ -117,7 +126,7 @@ export function EntryPage({ id, edit }: { id: string; edit: boolean }) {
     )
   }
   if (edit && !c.readOnly) return <Editor initial={entry} isDraft={drafts.has(id)} />
-  return <EntryView entry={entry} />
+  return <EntryView entry={entry} closeTo={closeTo} />
 }
 
 function useAttachmentDownload() {
@@ -240,7 +249,7 @@ function AttachmentChip({ n }: { n: number }) {
   )
 }
 
-function EntryView({ entry }: { entry: Entry }) {
+function EntryView({ entry, closeTo }: { entry: Entry; closeTo?: Route }) {
   const c = useController()
   const wide = useWide()
   const [locOpen, setLocOpen] = useState(false)
@@ -259,7 +268,7 @@ function EntryView({ entry }: { entry: Entry }) {
     if (!confirm('Delete this entry and its attachments? This cannot be undone in the app.')) return
     await c.session?.remove(entry.id)
     toast('Entry deleted')
-    if (wide) navigate({ name: 'timeline', tag: null }, true)
+    if (wide) navigate(closeTo ?? { name: 'timeline', tag: null }, true)
     else navigate({ name: 'day', date: entry.date }, true)
   }
   return (
@@ -273,7 +282,7 @@ function EntryView({ entry }: { entry: Entry }) {
               icon="close"
               label="Close"
               shortcut="Esc"
-              href={href({ name: 'timeline', tag: null })}
+              href={href(closeTo ?? { name: 'timeline', tag: null })}
             />
           ) : (
             <IconButton

@@ -1,10 +1,11 @@
 import { useController } from './controllerContext'
 import { useRoute } from './router'
 import { Shell } from './Shell'
-import { Calendar } from './screens/Calendar'
+import { DayEntries } from './screens/Calendar'
 import { DayView } from './screens/DayView'
 import { EntryPage, NewEntry } from './screens/EntryPage'
 import { Settings } from './screens/Settings'
+import { GateLayout } from './Gate'
 import { Setup } from './screens/Setup'
 import { Insights } from './screens/Insights'
 import { Templates } from './screens/Templates'
@@ -34,6 +35,48 @@ function Split({ selected, children }: { selected: string | null; children: Reac
       </div>
       <div className="detail-pane" data-scroll-root="">
         {children}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Desktop Insights: the calendar and insights on the left; the chosen day's entries, or one of
+ * them, on the right.
+ */
+function InsightsSplit({
+  month,
+  day,
+  entry,
+}: {
+  month: string | null
+  day: string | null
+  entry: string | null
+}) {
+  return (
+    <div className="split split-insights">
+      <div className="list-pane" data-scroll-root="">
+        <Insights month={month} day={day} />
+      </div>
+      <div className="detail-pane" data-scroll-root="">
+        {day && entry ? (
+          <EntryPage
+            key={entry}
+            id={entry}
+            edit={false}
+            closeTo={{ name: 'insights', month: day.slice(0, 7), day }}
+          />
+        ) : day ? (
+          <DayEntries key={day} day={day} inline />
+        ) : (
+          <EmptyState
+            icon="calendar"
+            title="Choose a day to see its entries"
+            className="pane-empty"
+          >
+            Days with entries are tinted in the calendar.
+          </EmptyState>
+        )}
       </div>
     </div>
   )
@@ -72,6 +115,13 @@ function Unlocked() {
       </Shell>
     )
   }
+  if (wide && route.name === 'insights') {
+    return (
+      <Shell route={route}>
+        <InsightsSplit month={route.month} day={route.day ?? null} entry={route.entry ?? null} />
+      </Shell>
+    )
+  }
   let page
   switch (route.name) {
     case 'day':
@@ -99,10 +149,15 @@ function Unlocked() {
       page = <Templates edit={route.edit} />
       break
     case 'insights':
-      page = <Insights year={route.year} />
-      break
-    case 'calendar':
-      page = <Calendar month={route.month} />
+      // Narrow screens: a chosen day (or one of its entries) is a page of its own.
+      page =
+        route.day && route.entry ? (
+          <EntryPage key={route.entry} id={route.entry} edit={false} />
+        ) : route.day ? (
+          <DayEntries key={route.day} day={route.day} inline={false} />
+        ) : (
+          <Insights month={route.month} day={null} />
+        )
       break
     case 'settings':
       page = <Settings />
@@ -136,12 +191,23 @@ export function App() {
 
 function Gate() {
   const c = useController()
+  if (c.phase === 'unlocked') return null
+  return (
+    <GateLayout art={c.phase !== 'unconfigured'} contentKey={c.phase}>
+      <GateScreen />
+    </GateLayout>
+  )
+}
+
+function GateScreen() {
+  const c = useController()
   switch (c.phase) {
     case 'boot':
       return (
-        <main className="gate">
+        <>
+          <h1 className="sr-only">Vault Diary</h1>
           <Spinner label="Starting…" />
-        </main>
+        </>
       )
     case 'unconfigured':
       return <Unconfigured />

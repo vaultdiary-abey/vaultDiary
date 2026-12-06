@@ -1,149 +1,198 @@
-import { useMemo } from 'react'
-import { formatDay, monthGrid, today } from '../../lib/dates'
+// The Insights tab's calendar: a month grid (days with entries tinted, today ringed, the chosen
+// day filled) and a chosen day's entries.
+import { useEffect, useMemo } from 'react'
+import { addDays, formatDay, monthGrid, today } from '../../lib/dates'
+import { EmptyState, IconButton, PageBar } from '../components'
 import { useController } from '../controllerContext'
-import { href } from '../router'
-import { EmptyState, IconButton, PageBar, Segmented } from '../components'
 import { EntryCard } from '../EntryCard'
+import { Icon } from '../icons'
 import { itemData } from '../itemData'
+import { goBack, href } from '../router'
+import { setListOrder } from '../shortcuts'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-function shift(month: string, delta: number): string {
+function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split('-').map(Number)
   const d = new Date(y, m - 1 + delta, 1)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-/** The switch at the top of the Calendar tab: Calendar or Insights. */
-export function CalendarTabs({ value }: { value: 'calendar' | 'insights' }) {
-  return (
-    <Segmented
-      label="Calendar or insights"
-      value={value}
-      options={[
-        { value: 'calendar', label: 'Calendar', href: href({ name: 'calendar', month: null }) },
-        { value: 'insights', label: 'Insights', href: href({ name: 'insights', year: null }) },
-      ]}
-    />
-  )
-}
-
-/**
- * A month grid (days with entries tinted, today ringed) and the month's entries. On wide
- * screens the two sit side by side.
- */
-export function Calendar({ month }: { month: string | null }) {
+export function MonthCalendar({ month, selected }: { month: string; selected: string | null }) {
   const c = useController()
-  const current = month ?? today().slice(0, 7)
-  const [y, m] = current.split('-').map(Number)
+  const [y, m] = month.split('-').map(Number)
   const weeks = monthGrid(y, m - 1)
   const counts = c.session?.dayCounts() ?? new Map<string, number>()
-  const all = c.session?.list()
   const title = new Date(y, m - 1, 1).toLocaleDateString(undefined, {
     month: 'long',
     year: 'numeric',
   })
   const todayStr = today()
-  const isThisMonth = current === todayStr.slice(0, 7)
-  // Newest first, like the Timeline.
-  const items = useMemo(
-    () => (all ?? []).filter((i) => itemData(i).date.startsWith(current)).reverse(),
-    [all, current],
-  )
-  const monthTotal = items.length
+  let monthTotal = 0
+  for (const [d, n] of counts) if (d.startsWith(month)) monthTotal += n
 
   return (
-    <div className="page calendar-page">
+    <section className="card cal-card" aria-labelledby="cal-title">
+      <div className="cal-head">
+        <div>
+          <h2 id="cal-title" className="cal-title">
+            {title}
+          </h2>
+          <p className="cal-sub">
+            {monthTotal} {monthTotal === 1 ? 'entry' : 'entries'}
+          </p>
+        </div>
+        <div className="cal-nav">
+          {month !== todayStr.slice(0, 7) && (
+            <a
+              className="ghost small button-like"
+              href={href({ name: 'insights', month: null, day: null })}
+            >
+              This month
+            </a>
+          )}
+          <IconButton
+            icon="chevronLeft"
+            label="Previous month"
+            href={href({ name: 'insights', month: shiftMonth(month, -1), day: null })}
+          />
+          <IconButton
+            icon="chevronRight"
+            label="Next month"
+            tipEnd
+            href={href({ name: 'insights', month: shiftMonth(month, 1), day: null })}
+          />
+        </div>
+      </div>
+      <table className="calendar">
+        <thead>
+          <tr>
+            {WEEKDAYS.map((d) => (
+              <th key={d} scope="col">
+                {d}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((week, i) => (
+            <tr key={i}>
+              {week.map((day, j) => {
+                if (!day) return <td key={j} />
+                const n = counts.get(day) ?? 0
+                const isToday = day === todayStr
+                const cls = [
+                  'cal-day',
+                  n && 'has-entries',
+                  isToday && 'is-today',
+                  day === selected && 'is-selected',
+                ]
+                return (
+                  <td key={j}>
+                    <a
+                      href={href({ name: 'insights', month, day })}
+                      className={cls.filter(Boolean).join(' ')}
+                      aria-label={`${isToday ? 'Today, ' : ''}${formatDay(day)}: ${n} ${n === 1 ? 'entry' : 'entries'}`}
+                      aria-current={day === selected ? 'true' : undefined}
+                    >
+                      <span>{Number(day.slice(8))}</span>
+                      <span className="dot" aria-hidden="true" />
+                    </a>
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
+/**
+ * The entries of one day: its own page on phones and tablets (with Back), the right pane on
+ * desktop (with Close). Rows open the entry in the same place.
+ */
+export function DayEntries({ day, inline }: { day: string; inline: boolean }) {
+  const c = useController()
+  const all = c.session?.list()
+  const items = useMemo(
+    () => (all ?? []).filter((i) => itemData(i).date === day).reverse(),
+    [all, day],
+  )
+  const month = day.slice(0, 7)
+  const key = items.map((i) => itemData(i).id).join(',')
+  useEffect(() => {
+    setListOrder(key ? key.split(',') : [])
+    return () => setListOrder([])
+  }, [key])
+  const back = { name: 'insights', month, day: null } as const
+  const newHref = href({ name: 'new', date: day === today() ? null : day })
+
+  return (
+    <div className="day-entries">
       <PageBar
-        title={title}
-        sub={`${monthTotal} ${monthTotal === 1 ? 'entry' : 'entries'}`}
+        inline={inline}
+        heading={!inline}
+        title={formatDay(day, 'short')}
+        sub={`${items.length} ${items.length === 1 ? 'entry' : 'entries'}`}
+        leading={
+          inline ? (
+            <IconButton icon="close" label="Close" shortcut="Esc" href={href(back)} />
+          ) : (
+            <IconButton icon="back" label="Back to the calendar" onClick={() => goBack(back)} />
+          )
+        }
         actions={
           <>
-            {!isThisMonth && (
-              <a
-                className="ghost small button-like bar-today"
-                href={href({ name: 'calendar', month: null })}
-              >
-                This month
-              </a>
-            )}
             <IconButton
               icon="chevronLeft"
-              label="Previous month"
-              href={href({ name: 'calendar', month: shift(current, -1) })}
+              label="Previous day"
+              href={href({ name: 'insights', month: null, day: addDays(day, -1) })}
             />
             <IconButton
               icon="chevronRight"
-              label="Next month"
-              href={href({ name: 'calendar', month: shift(current, 1) })}
+              label="Next day"
+              tipEnd
+              href={href({ name: 'insights', month: null, day: addDays(day, 1) })}
             />
           </>
         }
       />
-      <CalendarTabs value="calendar" />
-      <div className="cal-layout">
-        <section className="card cal-card" aria-label={title}>
-          <table className="calendar">
-            <thead>
-              <tr>
-                {WEEKDAYS.map((d) => (
-                  <th key={d} scope="col">
-                    {d}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {weeks.map((week, i) => (
-                <tr key={i}>
-                  {week.map((day, j) => {
-                    if (!day) return <td key={j} />
-                    const n = counts.get(day) ?? 0
-                    const cls = ['cal-day', n && 'has-entries', day === todayStr && 'is-today']
-                    return (
-                      <td key={j}>
-                        <a
-                          href={href({ name: 'day', date: day })}
-                          className={cls.filter(Boolean).join(' ')}
-                          aria-label={`${formatDay(day)}: ${n} ${n === 1 ? 'entry' : 'entries'}`}
-                          aria-current={day === todayStr ? 'date' : undefined}
-                        >
-                          <span>{Number(day.slice(8))}</span>
-                          <span className="dot" aria-hidden="true" />
-                        </a>
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-        <section className="cal-entries" aria-labelledby="cal-entries-title">
-          <h2 id="cal-entries-title" className="list-label">
-            In {new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'long' })}
-          </h2>
-          {items.length ? (
-            <div className="entry-list joined">
-              {items.map((item, i) => {
-                const d = itemData(item).date
-                const prev = i > 0 ? itemData(items[i - 1]).date : null
-                const next = i < items.length - 1 ? itemData(items[i + 1]).date : null
-                return (
-                  <EntryCard
-                    key={itemData(item).id}
-                    item={item}
-                    date={prev === d ? 'blank' : 'block'}
-                    dayFirst={prev !== d}
-                    dayLast={next !== d}
-                  />
-                )
-              })}
-            </div>
-          ) : (
-            <EmptyState icon="calendar" title="No entries this month." />
-          )}
-        </section>
+      <div className="day-entries-body">
+        {items.length > 0 ? (
+          <div className="entry-list joined">
+            {items.map((item, i) => {
+              const id = itemData(item).id
+              return (
+                <EntryCard
+                  key={id}
+                  item={item}
+                  dayFirst={i === 0}
+                  dayLast={i === items.length - 1}
+                  to={inline ? href({ name: 'insights', month, day, entry: id }) : undefined}
+                />
+              )
+            })}
+          </div>
+        ) : (
+          <EmptyState
+            icon="calendar"
+            title="No entries on this day."
+            action={
+              !c.readOnly && (
+                <a className="ghost small button-like" href={newHref}>
+                  <Icon name="edit" size={16} /> Write for this day
+                </a>
+              )
+            }
+          />
+        )}
+        {items.length > 0 && !c.readOnly && (
+          <a className="ghost small button-like day-write" href={newHref}>
+            <Icon name="plus" size={16} /> New entry for this day
+          </a>
+        )}
       </div>
     </div>
   )

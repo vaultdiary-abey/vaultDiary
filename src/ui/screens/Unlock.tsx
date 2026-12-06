@@ -1,56 +1,54 @@
 import { useState, type FormEvent } from 'react'
 import { passphraseProblem } from '../../crypto/vault'
 import { canTryPasskey } from '../../core/webauthn'
-import { ErrorNote, PassphraseInput, Spinner } from '../components'
+import { ErrorNote, PassphraseInput } from '../components'
 import { useController } from '../controllerContext'
 import { Icon } from '../icons'
+
+/** The primary button's own quiet loading state, so nothing around it moves. */
+function BusyButton(props: { busy: boolean; disabled: boolean; label: string; busyLabel: string }) {
+  const { busy, label, busyLabel } = props
+  return (
+    <button
+      className="primary big gate-primary"
+      type="submit"
+      disabled={props.disabled}
+      aria-busy={busy}
+    >
+      {busy ? (
+        <>
+          <span className="spinner spinner-on-accent" aria-hidden="true" />
+          {busyLabel}
+        </>
+      ) : (
+        label
+      )}
+    </button>
+  )
+}
 
 export function Unlock() {
   const c = useController()
   const passkeys = canTryPasskey() ? c.passkeysHere() : []
-  const [mode, setMode] = useState<'passkey' | 'passphrase' | 'words'>(
-    passkeys.length ? 'passkey' : 'passphrase',
-  )
+  const [mode, setMode] = useState<'passphrase' | 'words'>('passphrase')
   const [passphrase, setPassphrase] = useState('')
   const [words, setWords] = useState('')
+  // Which way the current attempt goes, for the quiet "working" state on the right button.
+  const [via, setVia] = useState<'form' | 'passkey'>('form')
+  const passkeyBusy = c.busy && via === 'passkey'
+  const formBusy = c.busy && via === 'form'
 
-  const passkeyUnlock = async () => {
-    // Called straight from the tap: Safari needs the user gesture for WebAuthn.
-    const ok = await c.unlockWithPasskey()
-    if (!ok) setMode('passphrase')
-  }
-
-  if (mode === 'passkey' && passkeys.length) {
-    return (
-      <main className="gate">
-        <div className="logo" aria-hidden="true">
-          <Icon name="lock" size={28} />
-        </div>
-        <h1>Vault Diary is locked</h1>
-        {c.account?.email && <p className="muted">{c.account.email}</p>}
-        <ErrorNote message={c.error} onClose={() => c.clearError()} />
-        {c.busy ? (
-          <Spinner label="Waiting for your passkey…" />
-        ) : (
-          <button className="primary big" onClick={() => void passkeyUnlock()} autoFocus>
-            Unlock with passkey
-          </button>
-        )}
-        <button
-          className="link"
-          onClick={() => {
-            c.clearError()
-            setMode('passphrase')
-          }}
-        >
-          Use passphrase
-        </button>
-      </main>
-    )
+  const passkeyUnlock = () => {
+    // Called straight from the tap: Safari needs the user gesture for WebAuthn. A failure
+    // leaves its message under the form, with the passphrase field ready.
+    setVia('passkey')
+    void c.unlockWithPasskey()
   }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (c.busy) return
+    setVia('form')
     if (mode === 'passphrase') {
       const ok = await c.unlock(passphrase)
       if (ok) setPassphrase('')
@@ -60,14 +58,23 @@ export function Unlock() {
     }
   }
 
+  const switchMode = () => {
+    c.clearError()
+    setMode(mode === 'passphrase' ? 'words' : 'passphrase')
+  }
+
   return (
-    <main className="gate">
-      <div className="logo" aria-hidden="true">
-        <Icon name="lock" size={28} />
+    <>
+      <div className="gate-intro">
+        <h1>Welcome back</h1>
+        <p className="gate-lead">
+          {mode === 'passphrase'
+            ? 'Your diary is locked. Enter your passphrase to open it.'
+            : 'Use the 24 recovery words you wrote down when you created your vault.'}
+        </p>
+        {c.account?.email && <p className="gate-account">{c.account.email}</p>}
       </div>
-      <h1>Vault Diary is locked</h1>
-      {c.account?.email && <p className="muted">{c.account.email}</p>}
-      <form onSubmit={submit} className="stack">
+      <form onSubmit={submit} className="stack gate-form" noValidate>
         {mode === 'passphrase' ? (
           <PassphraseInput
             id="unlock-pass"
@@ -76,6 +83,9 @@ export function Unlock() {
             onChange={setPassphrase}
             autoComplete="current-password"
             autoFocus
+            busy={c.busy}
+            describedBy={c.error ? 'unlock-error' : undefined}
+            invalid={!!c.error}
           />
         ) : (
           <div className="field">
@@ -89,45 +99,54 @@ export function Unlock() {
               autoCorrect="off"
               autoComplete="off"
               spellCheck={false}
+              autoFocus
+              readOnly={c.busy}
               placeholder="word1 word2 word3 …"
+              aria-describedby={c.error ? 'unlock-error words-hint' : 'words-hint'}
             />
-            <p className="hint">
-              Separate words with spaces or new lines. You'll set a new passphrase next.
+            <p className="hint" id="words-hint">
+              Separate them with spaces or new lines. You'll choose a new passphrase next.
             </p>
           </div>
         )}
-        <ErrorNote message={c.error} onClose={() => c.clearError()} />
-        {c.busy ? (
-          <Spinner label="Unlocking…" />
-        ) : (
-          <button className="primary big" type="submit">
-            Unlock
-          </button>
-        )}
+        <ErrorNote id="unlock-error" message={c.error} onClose={() => c.clearError()} />
+        <BusyButton busy={formBusy} disabled={c.busy} label="Unlock" busyLabel="Unlocking…" />
+        <p className="gate-wait" aria-live="polite">
+          {formBusy ? 'A short wait, on purpose: it slows down guessing.' : ''}
+        </p>
       </form>
       {passkeys.length > 0 && mode === 'passphrase' && (
-        <button
-          className="link"
-          onClick={() => {
-            c.clearError()
-            setMode('passkey')
-          }}
-        >
-          Unlock with passkey instead
-        </button>
+        <div className="gate-alt">
+          <span className="gate-or">or</span>
+          <button
+            type="button"
+            className="ghost big gate-passkey"
+            onClick={passkeyUnlock}
+            disabled={c.busy}
+            aria-busy={passkeyBusy}
+          >
+            {passkeyBusy ? (
+              <>
+                <span className="spinner" aria-hidden="true" />
+                Waiting for your passkey…
+              </>
+            ) : (
+              <>
+                <Icon name="key" size={18} /> Unlock with passkey
+              </>
+            )}
+          </button>
+          <p className="sr-only" role="status">
+            {passkeyBusy ? 'Waiting for your passkey…' : ''}
+          </p>
+        </div>
       )}
-      <button
-        className="link"
-        onClick={() => {
-          c.clearError()
-          setMode(mode === 'passphrase' ? 'words' : 'passphrase')
-        }}
-      >
-        {mode === 'passphrase'
-          ? 'Forgot your passphrase? Use your recovery words'
-          : 'Use your passphrase instead'}
-      </button>
-    </main>
+      <div className="gate-links">
+        <button type="button" className="link quiet-link" onClick={switchMode}>
+          {mode === 'passphrase' ? 'Use recovery words instead' : 'Use your passphrase instead'}
+        </button>
+      </div>
+    </>
   )
 }
 
@@ -145,13 +164,15 @@ export function ResetPassphrase() {
   }
 
   return (
-    <main className="gate">
-      <h1>Choose a new passphrase</h1>
-      <p>
-        Your recovery words worked. Set a new passphrase to finish unlocking. Your recovery words
-        stay the same.
-      </p>
-      <form onSubmit={submit} className="stack">
+    <>
+      <div className="gate-intro">
+        <h1>Choose a new passphrase</h1>
+        <p className="gate-lead">
+          Your recovery words worked. Set a new passphrase to finish unlocking. Your recovery words
+          stay the same.
+        </p>
+      </div>
+      <form onSubmit={submit} className="stack gate-form">
         <PassphraseInput
           id="np1"
           label="New passphrase"
@@ -159,28 +180,50 @@ export function ResetPassphrase() {
           onChange={setP1}
           autoComplete="new-password"
           autoFocus
+          busy={c.busy}
+          describedBy={problem ? 'np1-hint' : undefined}
         />
-        {problem && <p className="hint warn">{problem}</p>}
+        {problem && (
+          <p className="hint warn" id="np1-hint">
+            {problem}
+          </p>
+        )}
         <PassphraseInput
           id="np2"
           label="Repeat it"
           value={p2}
           onChange={setP2}
           autoComplete="new-password"
+          busy={c.busy}
+          describedBy={mismatch ? 'np2-hint' : undefined}
         />
-        {mismatch && <p className="hint warn">The two passphrases don't match.</p>}
-        <ErrorNote message={c.error} onClose={() => c.clearError()} />
-        {c.busy ? (
-          <Spinner label="Saving…" />
-        ) : (
-          <button className="primary big" type="submit" disabled={!!problem || !p1 || p1 !== p2}>
-            Save and unlock
-          </button>
+        {mismatch && (
+          <p className="hint warn" id="np2-hint">
+            The two passphrases don't match.
+          </p>
         )}
+        <ErrorNote message={c.error} onClose={() => c.clearError()} />
+        <button
+          className="primary big gate-primary"
+          type="submit"
+          disabled={c.busy || !!problem || !p1 || p1 !== p2}
+          aria-busy={c.busy}
+        >
+          {c.busy ? (
+            <>
+              <span className="spinner spinner-on-accent" aria-hidden="true" />
+              Saving…
+            </>
+          ) : (
+            'Save and unlock'
+          )}
+        </button>
       </form>
-      <button className="link" onClick={() => void c.lock()}>
-        Cancel
-      </button>
-    </main>
+      <div className="gate-links">
+        <button type="button" className="link quiet-link" onClick={() => void c.lock()}>
+          Cancel
+        </button>
+      </div>
+    </>
   )
 }
