@@ -271,8 +271,9 @@
               your device backups on purpose. It is still end-to-end encrypted there: the backup
               holds only encrypted data. Not included: temporary decrypted files, the Face ID key
               and Google sign-in tokens (which never leave this iPhone), and attachment copies that
-              are already safely in your Google Drive. App preferences, including the Google email
-              address shown in the app, are included in backups like any app's preferences.
+              are already safely in your Google Drive. The app's settings, including the connected
+              Google email address, are part of your iPhone backups like any app's settings. Those
+              backups are your own iCloud or computer backup and are never sent to us.
             </p>
 
             <h3>In your browser (web app)</h3>
@@ -302,7 +303,9 @@
               </li>
               <li>
                 Passkeys you add are kept by your device's password manager (for example iCloud
-                Keychain or Google Password Manager), not by us.
+                Keychain or Google Password Manager), not by us. The passkey's user name is your
+                Google email address, so your password manager stores it with the passkey and may
+                sync it to your other devices.
               </li>
             </ul>
 
@@ -342,8 +345,10 @@
                     <code>openid</code>, <code>email</code> and <code>profile</code> permissions
                     that Google's sign-in library always adds. From that sign-in, Google gives the
                     app your email address and name (along with your profile picture address and
-                    Google account id). The app keeps your email address in its preferences on your
-                    iPhone to show which account is connected. None of these are sent to us.
+                    Google account id). The app shows only your email address, in Settings, and
+                    saves it in its own settings on your iPhone. It does not show or save your name;
+                    Google's sign-in library keeps its sign-in session in your iPhone's Keychain.
+                    None of these are sent to us.
                   </li>
                   <li>
                     The web app reads your email address, your Google account name and how much
