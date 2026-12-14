@@ -84,7 +84,7 @@
             <p class="updated">
               <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false">
                 <use href="#i-clock" /></svg
-              >Last updated: 5 December 2026
+              >Last updated: 15 December 2026
             </p>
 
             <p class="lead">
@@ -133,13 +133,25 @@
                 The apps can only see the files they created in your Drive.
               </li>
               <li>No analytics, no advertising, no tracking, no cookies.</li>
-              <li>We do not collect, sell or share any personal data.</li>
+              <li>
+                We never receive, sell or share any personal data. If you sign in with Google, your
+                email address and name stay on your device.
+              </li>
             </ul>
 
             <h2 id="no-server">2. No server, no analytics, no tracking</h2>
             <p>
               Vault Diary has no server or backend of its own and no accounts with us. There is no
-              sign-up, no newsletter, and we do not collect your email address.
+              sign-up and no newsletter.
+            </p>
+            <p>
+              If you choose to keep your diary in Google Drive (on iPhone, or in the web app), you
+              sign in with Google. Google then gives the app your email address and name. The app
+              shows your email address in Settings so you can see which account is connected. Both
+              stay on your device and are never sent to us; we don't run a server and can't see
+              them. Google handles the sign-in under Google's privacy policy (see
+              <a href="#google">section 5</a>). If you use Vault Diary only on your iPhone, you
+              never sign in and nothing is shared with anyone.
             </p>
             <p>
               The apps contain no analytics, crash-reporting, advertising or tracking code, and they
@@ -322,14 +334,16 @@
                 cannot see or open any of your other Drive files.
               </li>
               <li>
-                <strong>Your Google email address</strong>, which the apps show so you can see which
-                Google account is connected.
+                <strong>Your Google email address and name</strong>, which come with Google sign-in.
+                The apps show your email address so you can see which Google account is connected.
                 <ul>
                   <li>
-                    On iPhone, Google's sign-in also gives the app your name, profile picture
-                    address and Google account id (Google's sign-in library always includes these
-                    basic details). The app uses only your email address and does not use or store
-                    the others itself.
+                    On iPhone, the app asks Google only for <code>drive.file</code>, plus the basic
+                    <code>openid</code>, <code>email</code> and <code>profile</code> permissions
+                    that Google's sign-in library always adds. From that sign-in, Google gives the
+                    app your email address and name (along with your profile picture address and
+                    Google account id). The app keeps your email address in its preferences on your
+                    iPhone to show which account is connected. None of these are sent to us.
                   </li>
                   <li>
                     The web app reads your email address, your Google account name and how much
@@ -350,7 +364,7 @@
                 your Drive's trash.
               </li>
               <li>
-                Your email address (and, in the web app, your name and storage use) is kept only on
+                Your email address and name (and, in the web app, your storage use) stay only on
                 your own device.
               </li>
               <li>
@@ -543,7 +557,7 @@
             <h2 id="children">11. Children</h2>
             <p>
               Vault Diary can be used by people of any age. Nothing you write is shared with anyone
-              or made public, and we collect no personal data from anyone, including children. If
+              or made public, and we never receive personal data from anyone, including children. If
               you use Google sign-in, Google's own rules on the minimum age for a Google account
               apply.
             </p>
