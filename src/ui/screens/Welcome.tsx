@@ -22,7 +22,10 @@ export function Unconfigured() {
 
 const PROMISES: [IconName, string][] = [
   ['lock', 'Only you can read it: everything is encrypted before it leaves this device.'],
-  ['cloudOk', 'Vault Diary can only see the files it creates in your Drive.'],
+  [
+    'cloudOk',
+    'Stored in a hidden, private area of your own Google Drive that only Vault Diary can use.',
+  ],
   ['cloudOff', 'Works offline once set up.'],
 ]
 
@@ -79,7 +82,7 @@ export function Finding() {
       <div className="gate-intro">
         <h1>Finding your diary</h1>
       </div>
-      <Spinner label="Looking for your VaultDiary folder in Google Drive…" />
+      <Spinner label="Looking for your diary in Google Drive…" />
     </>
   )
 }

@@ -1,5 +1,6 @@
 // IndexedDB (Dexie): encrypted offline cache + upload queue. Nothing here is plaintext diary
-// content. Stored in the clear: entry/file ids, Drive ids, sync bookkeeping (including the
+// content. Stored in the clear: entry/file ids, Drive ids (only ones from Drive's hidden app data
+// folder, see clearStoredDriveIds), sync bookkeeping (including the
 // `updatedAt` timestamps of synced versions) and vault.json (which only holds wrapped keys).
 import Dexie, { type EntityTable } from 'dexie'
 
@@ -202,14 +203,17 @@ export class VaultDB extends Dexie {
 
 export const KV = {
   vaultJson: 'vaultJson',
+  /** Legacy (before hidden storage): Drive id of vault.json. Cleared, no longer written. */
   vaultDriveId: 'vaultDriveId',
   vaultDirty: 'vaultDirty',
   /** PendingVaultOp[]: local vault.json changes not yet merged into Drive's copy. */
   vaultOps: 'vaultOps',
   vaultMd5: 'vaultMd5',
+  /** Legacy (before hidden storage): the vault's folder ids. Cleared, no longer written. */
   location: 'location',
   indexData: 'indexData',
   indexMd5: 'indexMd5',
+  /** Legacy, never written: cleared with the other Drive ids. */
   indexDriveId: 'indexDriveId',
   lastSyncedAt: 'lastSyncedAt',
   /** settings.vds as on Drive (encrypted container, kind "settings"). */
@@ -221,4 +225,45 @@ export const KV = {
   /** Encrypted search index (container kind "cache"), local only. */
   searchCache: 'searchCache',
   account: 'account',
+  /**
+   * "appDataFolder" once this device's saved Drive ids were cleared for the move to Drive's
+   * hidden app data folder (see clearStoredDriveIds).
+   */
+  driveSpace: 'driveSpace',
 } as const
+
+/**
+ * Run once per device on the first start after the vault moved to Drive's hidden app data
+ * folder (docs/HIDDEN_STORAGE.md). Every Drive id saved before then points into the old visible
+ * VaultDiary folder, so an edit could otherwise change the old file. Clears them all; the app
+ * then finds everything again by name in hidden storage. Keeps everything that doesn't depend on
+ * Drive ids: the encrypted entries and their sync state (checksums, versions, unsynced edits),
+ * vault.json, settings, the queued attachments themselves, thumbnails, recordings and caches.
+ * Returns what it cleared (for the report and tests), or null if it had already run.
+ */
+export async function clearStoredDriveIds(db: VaultDB): Promise<{
+  entries: number
+  uploads: number
+  deletes: number
+  keys: string[]
+} | null> {
+  return db.transaction('rw', [db.kv, db.entries, db.uploads, db.deletes], async () => {
+    if ((await db.getKv<string>(KV.driveSpace)) === 'appDataFolder') return null
+    const keys: string[] = []
+    for (const key of [KV.location, KV.vaultDriveId, KV.indexDriveId]) {
+      if ((await db.kv.get(key)) !== undefined) keys.push(key)
+      await db.deleteKv(key)
+    }
+    // Entries: forget the Drive file id only. syncedUpdatedAt and remoteMd5 stay, so sync knows
+    // they were synced and picks up the new ids from the hidden folder without re-downloading.
+    const entries = await db.entries.filter((r) => r.driveId !== null).modify({ driveId: null })
+    // Queued attachments: a resumable session started before the move would finish into the
+    // old folder. Start over (the encrypted file itself is kept).
+    const uploads = await db.uploads
+      .filter((r) => r.sessionUrl !== null || r.uploaded > 0)
+      .modify({ sessionUrl: null, sessionStartedAt: 0, uploaded: 0, nextAttemptAt: 0 })
+    const deletes = await db.deletes.filter((r) => r.driveId !== null).modify({ driveId: null })
+    await db.setKv(KV.driveSpace, 'appDataFolder')
+    return { entries, uploads, deletes, keys }
+  })
+}

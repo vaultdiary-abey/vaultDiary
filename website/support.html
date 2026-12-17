@@ -167,8 +167,9 @@
                   <p>
                     For the web app, yes: it keeps your diary in your own Google Drive. The iPhone
                     app can keep your diary only on your iPhone, with no account at all, or in your
-                    Google Drive so you can also use it on the web or another iPhone. Either way,
-                    the app can only see the files it created in your Drive.
+                    Google Drive so you can also use it on the web or another iPhone. In Drive, your
+                    diary is stored in a hidden, private area of your own Google Drive that only
+                    Vault Diary can use; the app can't see your other files.
                   </p>
                 </div>
               </details>
@@ -223,7 +224,11 @@
                 <summary>How do I back up my diary?</summary>
                 <div class="answer">
                   <ul>
-                    <li>If you use Google Drive, your diary is already kept there, encrypted.</li>
+                    <li>
+                      If you use Google Drive, your diary is already kept there, encrypted, in a
+                      hidden area that doesn't show in drive.google.com. To keep a copy of your own,
+                      save an encrypted backup file (below).
+                    </li>
                     <li>
                       If you keep your diary only on your iPhone, it is included, encrypted, in your
                       iPhone's iCloud or computer backups.
@@ -272,9 +277,8 @@
             <ul>
               <li>
                 <strong>Delete everywhere:</strong> Settings → Danger zone → Delete this diary. Type
-                DELETE and your passphrase. A synced diary's <code>VaultDiary</code> folder is moved
-                to your Google Drive trash (Google empties it after 30 days, or you can empty it
-                now).
+                DELETE and your passphrase. A synced diary is permanently deleted from Google Drive;
+                this can't be undone.
               </li>
               <li>
                 <strong>Remove from this iPhone only:</strong> for a synced diary, removes the copy
@@ -295,9 +299,9 @@
             <h3>Google Drive</h3>
             <ul>
               <li>
-                In <a href="https://drive.google.com">Google Drive</a>, delete the
-                <code>VaultDiary</code> folder, then empty the trash. This deletes the diary for
-                good, for both apps.
+                In <a href="https://drive.google.com">Google Drive</a> (on the web): Settings →
+                Manage apps → Vault Diary → Options → Delete hidden app data. This deletes the diary
+                from Google Drive for good, for both apps. Copies on your devices are not affected.
               </li>
             </ul>
 
@@ -317,8 +321,8 @@
               </li>
             </ul>
             <p>
-              Removing access does not delete your diary from Google Drive. Delete the
-              <code>VaultDiary</code> folder as well if you want it gone.
+              Removing access does not delete your diary from Google Drive. Delete Vault Diary's
+              hidden app data as well (see above) if you want it gone.
             </p>
           </div>
         </div>

@@ -188,7 +188,9 @@ export class VaultSession extends Emitter {
     await this.db.transaction('rw', this.db.entries, async () => {
       const rec = await this.db.entries.get(id)
       if (!rec) return
-      if (!rec.driveId) await this.db.entries.delete(id)
+      // Never reached Drive: just forget it. (A synced entry whose Drive id was cleared for the
+      // move to hidden storage still has syncedUpdatedAt, so its deletion is synced.)
+      if (!rec.driveId && !rec.syncedUpdatedAt) await this.db.entries.delete(id)
       else await this.db.entries.put({ ...rec, rev: rec.rev + 1, dirty: 1, deleted: 1 })
     })
     this.entries.delete(id)

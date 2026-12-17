@@ -1,7 +1,14 @@
-// Google Identity Services token client. Scope: drive.file only. Tokens live in memory only.
+// Google Identity Services token client. Scope: drive.appdata only (Drive's hidden app data
+// folder, see docs/HIDDEN_STORAGE.md). Tokens live in memory only.
+import { DRIVE_SCOPE } from './types'
 
-export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
+export { DRIVE_SCOPE }
 const GSI_SRC = 'https://accounts.google.com/gsi/client'
+
+/** Shown when Google's consent screen was refused or the Drive permission was unticked. */
+export const SCOPE_REFUSED =
+  'Vault Diary needs permission to use its own private storage in your Google Drive, where your ' +
+  'encrypted diary is kept. Nothing is lost: sign in again and allow it.'
 
 interface TokenResponse {
   access_token?: string
@@ -19,6 +26,7 @@ interface GoogleOAuth2 {
   initTokenClient(config: {
     client_id: string
     scope: string
+    include_granted_scopes?: boolean
     callback: (r: TokenResponse) => void
     error_callback?: (e: { type?: string; message?: string }) => void
   }): TokenClient
@@ -83,6 +91,8 @@ export class GoogleAuth implements TokenSource {
     this.client = this.oauth2.initTokenClient({
       client_id: this.clientId,
       scope: DRIVE_SCOPE,
+      // Only drive.appdata in the token, even if this account once allowed the old scope.
+      include_granted_scopes: false,
       callback: (r) => this.handle(r),
       error_callback: (e) => {
         const message =
@@ -133,14 +143,17 @@ export class GoogleAuth implements TokenSource {
   private handle(r: TokenResponse) {
     const pending = this.pending
     this.pending = null
+    if (r.error === 'access_denied') {
+      pending?.reject(new Error(SCOPE_REFUSED))
+      return
+    }
     if (r.error || !r.access_token) {
       pending?.reject(new Error(r.error_description || r.error || 'Google sign-in failed.'))
       return
     }
     if (this.oauth2 && !this.oauth2.hasGrantedAllScopes(r, DRIVE_SCOPE)) {
-      pending?.reject(
-        new Error('Vault Diary needs permission to see the files it creates in your Drive.'),
-      )
+      // e.g. someone signed in before the move to hidden storage unticked the new permission.
+      pending?.reject(new Error(SCOPE_REFUSED))
       return
     }
     this.token = r.access_token

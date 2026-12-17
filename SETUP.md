@@ -27,9 +27,10 @@ Your three app addresses will be:
 The app never hard-codes any of these addresses. It works out where it is running from the
 browser (`location.hostname` / `location.origin`), so the same build works on every host.
 
-> **Important:** use **one** Google Cloud project and **one** OAuth client ID for all three
-> addresses. Vault Diary uses the `drive.file` permission, which only lets an app see files _that
-> same app_ created. A second client ID would be a different app and would not find your vault.
+> **Important:** use **one** Google Cloud project for every client (web and iPhone), and one web
+> OAuth client ID for all three addresses. Vault Diary keeps the vault in Google Drive's hidden
+> app data folder (`drive.appdata` permission, see `docs/HIDDEN_STORAGE.md`). That folder belongs
+> to the Cloud project: OAuth clients of a different project would see a different, empty one.
 
 ---
 
@@ -71,15 +72,15 @@ Google has renamed this area a few times; it is now called **Google Auth Platfor
 3. **Audience:** choose **External**. **Next.**
 4. **Contact information:** your email. **Next**, accept the policy, **Create**.
 5. Open **Data access** (or "Scopes") → **Add or remove scopes** → find
-   `https://www.googleapis.com/auth/drive.file` ("See, edit, create and delete only the specific
-   Google Drive files you use with this app") → tick it → **Update** → **Save**.
-   Do **not** add any other scope.
+   `https://www.googleapis.com/auth/drive.appdata` ("See, create, and delete its own configuration
+   data in your Google Drive") → tick it → **Update** → **Save**. The web app asks for no other
+   scope (the iPhone app's sign-in also adds `openid`, `email` and `profile`).
 6. Open **Audience** → **Test users** → **Add users** → add your own Gmail address (and anyone
    else who will use it) → **Save**.
 
 While the app is in **Testing**, only the test users can sign in. That is fine for personal use.
-Because `drive.file` is a non-sensitive scope you can also press **Publish app** later without a
-Google review, so anyone with the link could create their own (separate) vault.
+Because `drive.appdata` is a non-sensitive scope you can also press **Publish app** later without
+a Google review, so anyone with the link could create their own (separate) vault.
 
 ## 4. Create the web OAuth client ID
 
@@ -205,8 +206,10 @@ move:
 ## 9. First use
 
 1. Open `https://YOUR-FIREBASE-ID.web.app` on your phone or laptop → **Sign in with Google** →
-   allow access to "files you use with this app".
-2. The app creates a `VaultDiary` folder in your Drive (you can see it in drive.google.com).
+   allow access to "its own configuration data in your Google Drive".
+2. The app creates its `VaultDiary` folder in Drive's hidden app data folder. It doesn't show in
+   drive.google.com; to delete it: Google Drive → Settings → Manage apps → Vault Diary → Options →
+   Delete hidden app data.
 3. Choose a passphrase. Write down the 24 recovery words (or **Print recovery sheet**), then type
    three of them to confirm.
 4. Install it: on Android/Chrome use **Install app**; on iPhone, Safari → Share → **Add to Home

@@ -1,4 +1,6 @@
-// Finds or creates VaultDiary/ with entries/ and files/ inside it.
+// Finds or creates VaultDiary/ (with entries/ and files/ inside it) in Drive's hidden app data
+// folder. See docs/HIDDEN_STORAGE.md §3: the layout is exactly the old visible folder's, one
+// level down; only the Drive "space" differs.
 import type { DriveClient, DriveFile } from './types'
 
 export const ROOT_NAME = 'VaultDiary'
@@ -28,8 +30,12 @@ async function subfolder(drive: DriveClient, rootId: string, name: string, child
   return existing ?? (await drive.createFolder(name, rootId))
 }
 
-async function describe(drive: DriveClient, rootId: string): Promise<FoundVault> {
-  const children = await drive.list(rootId)
+/** Creates a missing entries/ or files/ subfolder: only call it for a folder that is a vault. */
+async function describe(
+  drive: DriveClient,
+  rootId: string,
+  children: DriveFile[],
+): Promise<FoundVault> {
   const entries = await subfolder(drive, rootId, 'entries', children)
   const files = await subfolder(drive, rootId, 'files', children)
   return {
@@ -40,24 +46,29 @@ async function describe(drive: DriveClient, rootId: string): Promise<FoundVault>
 }
 
 /**
- * Looks for the app's folder. With the drive.file scope Drive only shows folders this app
- * created, so a folder made by hand (or by a different OAuth client) is invisible here.
+ * Looks for the vault in the hidden app data folder: folders with the app property
+ * vaultdiary=root, or else folders named VaultDiary; oldest first, and the first one that holds
+ * a vault.json wins. A folder without vault.json is not a vault (for example a move from the old
+ * visible folder that hasn't finished): null, and nothing is written to it.
  */
 export async function findVaultFolder(drive: DriveClient): Promise<FoundVault | null> {
   let candidates = await drive.findFolders({ appProperty: APP_PROPERTY })
   if (!candidates.length) candidates = await drive.findFolders({ name: ROOT_NAME })
-  if (!candidates.length) return null
-  // Prefer a folder that already holds a vault.json; oldest first (list is in creation order).
   for (const folder of candidates) {
-    const found = await describe(drive, folder.id)
-    if (found.vaultFile) return found
+    const children = await drive.list(folder.id)
+    if (children.some((f) => f.name === VAULT_FILE)) return describe(drive, folder.id, children)
   }
-  return describe(drive, candidates[0].id)
+  return null
 }
 
+/**
+ * Creates a new, empty VaultDiary folder inside the hidden app data folder. Never reuses an
+ * existing folder (one without vault.json may be a move still in progress elsewhere). Callers
+ * check with findVaultFolder first that no vault exists (never a second vault in a Drive).
+ */
 export async function createVaultFolder(drive: DriveClient): Promise<FoundVault> {
   const root = await drive.createFolder(ROOT_NAME, null, {
     [APP_PROPERTY[0]]: APP_PROPERTY[1],
   })
-  return describe(drive, root.id)
+  return describe(drive, root.id, [])
 }

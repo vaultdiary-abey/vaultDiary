@@ -1,4 +1,8 @@
 // In-memory Google Drive used by tests and by `npm run dev:fake`. Never part of a production build.
+// Like the real client it works in Drive's hidden app data folder: lists only see files there,
+// `createFolder(name, null)` creates a folder directly inside it, and deletes are permanent.
+// Files in the user's visible My Drive (space "drive") can be added by tests to check that the
+// app never sees or touches them.
 import { toHex } from '../crypto/bytes'
 import {
   AuthError,
@@ -21,6 +25,8 @@ export interface FakeFile {
   modifiedTime: string
   trashed: boolean
   appProperties?: Record<string, string>
+  /** Where the file lives. Missing (older dev-fake data) means the hidden app data folder. */
+  space?: 'appDataFolder' | 'drive'
 }
 
 interface Session {
@@ -56,6 +62,10 @@ export class FakeDrive implements DriveClient {
   downloads: string[] = []
   /** Range downloads made (streaming playback), as [fileId, start, end]. */
   ranges: [string, number, number][] = []
+  /** Files deleted for good (files.delete), by id. */
+  deleted: string[] = []
+  /** Every request that named a file id, as [method, id] (tests check no stale id is used). */
+  touched: [string, string][] = []
 
   private check() {
     this.requests++
@@ -79,10 +89,50 @@ export class FakeDrive implements DriveClient {
     this.onChange?.()
   }
 
+  private hidden(f: FakeFile): boolean {
+    return (f.space ?? 'appDataFolder') === 'appDataFolder'
+  }
+
   private get(id: string): FakeFile {
     const f = this.files.get(id)
     if (!f || f.trashed) throw new DriveError(404, `File not found: ${id}`)
     return f
+  }
+
+  /** Space of a new file: the top folder is hidden; everything else inherits its parent's. */
+  private spaceFor(parent: string | null): 'appDataFolder' | 'drive' {
+    if (parent === null) return 'appDataFolder'
+    const p = this.files.get(parent)
+    return p?.space ?? 'appDataFolder'
+  }
+
+  /** Test helper: a file in the user's visible My Drive (e.g. the old VaultDiary folder). */
+  addMyDriveFile(
+    name: string,
+    parent: string | null,
+    data: Uint8Array = new Uint8Array(0),
+    mimeType = 'application/octet-stream',
+    appProperties?: Record<string, string>,
+  ): FakeFile {
+    const f: FakeFile = {
+      id: `mydrive${++counter}`,
+      name,
+      parent,
+      mimeType,
+      data,
+      md5: null,
+      modifiedTime: new Date().toISOString(),
+      trashed: false,
+      appProperties,
+      space: 'drive',
+    }
+    this.files.set(f.id, f)
+    return f
+  }
+
+  /** Test helper: what files.list WITHOUT spaces=appDataFolder would return (My Drive). */
+  listMyDrive(): FakeFile[] {
+    return [...this.files.values()].filter((f) => !f.trashed && !this.hidden(f))
   }
 
   async about(): Promise<About> {
@@ -98,6 +148,7 @@ export class FakeDrive implements DriveClient {
       .filter(
         (f) =>
           !f.trashed &&
+          this.hidden(f) &&
           f.mimeType === FOLDER_MIME &&
           (!query.name || f.name === query.name) &&
           (!query.appProperty || f.appProperties?.[query.appProperty[0]] === query.appProperty[1]),
@@ -111,6 +162,7 @@ export class FakeDrive implements DriveClient {
     appProperties?: Record<string, string>,
   ) {
     this.check()
+    if (parentId !== null) this.touched.push(['createFolder', parentId])
     const f: FakeFile = {
       id: `fake${++counter}${Date.now().toString(36)}`,
       name,
@@ -121,6 +173,7 @@ export class FakeDrive implements DriveClient {
       modifiedTime: new Date().toISOString(),
       trashed: false,
       appProperties,
+      space: this.spaceFor(parentId),
     }
     this.files.set(f.id, f)
     this.changed()
@@ -129,8 +182,9 @@ export class FakeDrive implements DriveClient {
 
   async list(parentId: string) {
     this.check()
+    this.touched.push(['list', parentId])
     return [...this.files.values()]
-      .filter((f) => !f.trashed && f.parent === parentId)
+      .filter((f) => !f.trashed && this.hidden(f) && f.parent === parentId)
       .map((f) => this.meta(f))
   }
 
@@ -148,6 +202,7 @@ export class FakeDrive implements DriveClient {
       md5: await checksum(data),
       modifiedTime: new Date().toISOString(),
       trashed: false,
+      space: this.spaceFor(parent),
     }
     this.files.set(f.id, f)
     this.changed()
@@ -156,11 +211,13 @@ export class FakeDrive implements DriveClient {
 
   async createFile(parentId: string, name: string, data: Blob) {
     this.check()
+    this.touched.push(['createFile', parentId])
     return this.put(parentId, name, new Uint8Array(await data.arrayBuffer()))
   }
 
   async updateFile(fileId: string, data: Blob) {
     this.check()
+    this.touched.push(['updateFile', fileId])
     const f = this.get(fileId)
     f.data = new Uint8Array(await data.arrayBuffer())
     f.md5 = await checksum(f.data)
@@ -171,6 +228,7 @@ export class FakeDrive implements DriveClient {
 
   async download(fileId: string, onProgress?: (done: number, total: number) => void) {
     this.check()
+    this.touched.push(['download', fileId])
     const f = this.get(fileId)
     this.downloads.push(fileId)
     onProgress?.(f.data.length, f.data.length)
@@ -179,6 +237,7 @@ export class FakeDrive implements DriveClient {
 
   async downloadRange(fileId: string, start: number, end: number) {
     this.check()
+    this.touched.push(['downloadRange', fileId])
     const f = this.get(fileId)
     if (start < 0 || end < start || start >= f.data.length) {
       throw new DriveError(416, 'Range not satisfiable')
@@ -187,15 +246,17 @@ export class FakeDrive implements DriveClient {
     return new Uint8Array(f.data.slice(start, end + 1))
   }
 
-  async trash(fileId: string) {
+  /** files.delete: gone for good (hidden files have no trash). Already gone is fine. */
+  async deleteFile(fileId: string) {
     this.check()
-    const f = this.files.get(fileId)
-    if (f) f.trashed = true
+    this.touched.push(['deleteFile', fileId])
+    if (this.files.delete(fileId)) this.deleted.push(fileId)
     this.changed()
   }
 
   async startResumable(parentId: string, name: string, size: number) {
     this.check()
+    this.touched.push(['startResumable', parentId])
     const url = `https://fake.invalid/upload/${++counter}`
     this.sessions.set(url, { parent: parentId, name, total: size, received: [], receivedBytes: 0 })
     return url

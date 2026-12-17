@@ -51,6 +51,15 @@ const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage:
 console.log('Setup')
 await page.goto(URL)
 await page.getByRole('button', { name: 'Sign in with Google' }).click()
+// Hidden storage is empty: the create screen first warns about diaries on other devices.
+await page.getByTestId('create-notice').waitFor()
+assert(
+  (await page.getByTestId('create-notice').textContent()).includes(
+    'Already use Vault Diary on another device? Open it there first.',
+  ),
+  'create screen warns before starting an empty diary',
+)
+await page.getByRole('button', { name: 'Create new vault' }).click()
 await page.getByRole('button', { name: 'Start' }).click()
 await page.getByLabel('Passphrase', { exact: true }).fill('short')
 assert(await page.getByText('Use at least 10 characters').isVisible(), 'short passphrase rejected')
@@ -199,6 +208,21 @@ assert(true, 'new passphrase works and old one does not')
 
 console.log('Settings: change passphrase, backup')
 await page.getByRole('link', { name: 'Settings' }).click()
+await page.getByTestId('delete-hidden-help').waitFor()
+assert(
+  (await page.getByTestId('delete-hidden-help').textContent()).includes(
+    'Manage apps → Vault Diary → Options → Delete hidden app data',
+  ),
+  'Settings explains how to delete the hidden app data',
+)
+assert(
+  await page.evaluate(() =>
+    [...window.__fakeDrive.files.values()].every(
+      (f) => (f.space ?? 'appDataFolder') === 'appDataFolder',
+    ),
+  ),
+  'nothing was written to My Drive',
+)
 await page.getByLabel('Current passphrase').fill(NEWPASS)
 await page.getByLabel('New passphrase', { exact: true }).fill(PASS)
 await page.getByLabel('Repeat new passphrase').fill(PASS)

@@ -32,7 +32,9 @@ import {
   type CreatedPasskey,
 } from './webauthn'
 import { FakeAuth, GoogleAuth } from '../drive/auth'
+import { HiddenOnlyDrive } from '../drive/guard'
 import { HttpDrive } from '../drive/http'
+import { MAX_PARALLEL } from '../drive/throttle'
 import { AuthError, OfflineError, type About, type DriveClient } from '../drive/types'
 import {
   createVaultFolder,
@@ -65,7 +67,7 @@ import { renameTag as renameTagIn, hasTag } from '../model/tags'
 import { makeThumbnail, thumbnailable } from '../media/thumbnail'
 import { canDecodeHeic, isHeic, makeViewCopy } from '../media/heic'
 import { newEntry, type Attachment, type Entry } from '../model/entry'
-import { KV, VaultDB } from '../storage/db'
+import { clearStoredDriveIds, KV, VaultDB } from '../storage/db'
 import { SyncEngine } from '../sync/sync'
 import { UploadQueue } from '../sync/uploads'
 import { recordVaultOps } from '../sync/vaultOps'
@@ -106,6 +108,20 @@ export interface StorageReport {
 /** Where an "Add passkey" flow is. The raw MK is held only between steps 1 and 3. */
 export type PasskeySetupStep = { step: 'create' } | { step: 'confirm'; created: CreatedPasskey }
 
+/** Signed in, but Drive's hidden storage has no vault.json (e.g. the move hasn't happened). */
+export const NOT_IN_HIDDEN_STORAGE =
+  "Your diary wasn't found in Vault Diary's private storage in your Google Drive. If you use " +
+  'Vault Diary on another device, open it there first. Everything on this device is kept.'
+
+/** Hidden storage holds a different vault than the one on this device. */
+export const DIFFERENT_VAULT =
+  "Google Drive holds a different diary than this device's. Nothing was synced. Sign in with " +
+  'the account this diary belongs to, or remove it from this device in Settings.'
+
+/** "Create a vault" found that hidden storage already holds one (never a second vault). */
+export const VAULT_EXISTS =
+  'Your Google Drive already has a Vault Diary. Unlock it with its passphrase instead.'
+
 const PASSKEY_SETUP_TIMEOUT = 5 * 60_000
 const SYNC_INTERVAL = 3 * 60_000
 const LOCAL_CHANGE_DELAY = 2000
@@ -114,6 +130,7 @@ export class Controller extends Emitter {
   readonly readOnly = READ_ONLY
   readonly db = new VaultDB()
   readonly auth: AuthLike
+  /** Drive, through the guard: only ids found in hidden storage this session can be used. */
   readonly drive: DriveClient
   phase: Phase = 'boot'
   error: string | null = null
@@ -121,7 +138,12 @@ export class Controller extends Emitter {
   online = typeof navigator === 'undefined' ? true : navigator.onLine
   account: About | null = null
   vault: VaultFile | null = null
+  /**
+   * Where the vault is in Drive's hidden storage. Found again on every visit (never restored
+   * from an earlier one), so the guard knows each id came from a hidden-storage list.
+   */
   location: VaultLocation | null = null
+  private locating: Promise<VaultLocation> | null = null
   session: VaultSession | null = null
   sync: SyncEngine | null = null
   readonly uploads: UploadQueue
@@ -181,9 +203,11 @@ export class Controller extends Emitter {
       this.drive = null as unknown as DriveClient // replaced in init() by the dev fake
     } else {
       this.auth = new GoogleAuth(CLIENT_ID, () => this.onAuthChange())
-      this.drive = new HttpDrive(
-        () => this.auth.getToken(),
-        () => this.auth.markExpired(),
+      this.drive = new HiddenOnlyDrive(
+        new HttpDrive(
+          () => this.auth.getToken(),
+          () => this.auth.markExpired(),
+        ),
       )
     }
     this.uploads = new UploadQueue(
@@ -205,8 +229,12 @@ export class Controller extends Emitter {
   async init(): Promise<void> {
     if ((import.meta.env.DEV || import.meta.env.MODE === 'e2e') && FAKE_DRIVE) {
       const { createDevFakeDrive } = await import('../drive/devFake')
-      ;(this as { drive: DriveClient }).drive = await createDevFakeDrive(this.auth)
+      ;(this as { drive: DriveClient }).drive = new HiddenOnlyDrive(
+        await createDevFakeDrive(this.auth),
+      )
     }
+    // First start after the move to hidden storage: forget every Drive id saved before it.
+    await clearStoredDriveIds(this.db)
     window.addEventListener('online', () => this.setOnline(true))
     window.addEventListener('offline', () => this.setOnline(false))
     for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'input']) {
@@ -231,7 +259,6 @@ export class Controller extends Emitter {
     }
 
     const json = await this.db.getKv<string>(KV.vaultJson)
-    this.location = (await this.db.getKv<VaultLocation>(KV.location)) ?? null
     this.account = (await this.db.getKv<About>(KV.account)) ?? null
     if (json) {
       this.vault = parseVault(json)
@@ -318,17 +345,10 @@ export class Controller extends Emitter {
   private async findVault() {
     this.set({ phase: 'finding', busy: true })
     try {
+      // Only a folder holding vault.json counts; otherwise offer "Create a vault".
       const found = await findVaultFolder(this.drive)
-      if (found) {
-        this.location = found.location
-        await this.db.setKv(KV.location, found.location)
-      }
       if (found?.vaultFile) {
-        const text = await (await this.drive.download(found.vaultFile.id)).text()
-        this.vault = parseVault(text)
-        await this.db.setKv(KV.vaultJson, text)
-        await this.db.setKv(KV.vaultDriveId, found.vaultFile.id)
-        await this.db.setKv(KV.vaultMd5, found.vaultFile.md5)
+        await this.adoptFoundVault(found.location, found.vaultFile)
         this.set({ phase: 'locked', busy: false })
       } else {
         this.set({ phase: 'setup', busy: false })
@@ -336,6 +356,41 @@ export class Controller extends Emitter {
     } catch (e) {
       this.set({ phase: 'signedOut', busy: false, error: (e as Error).message })
     }
+  }
+
+  private async adoptFoundVault(
+    location: VaultLocation,
+    vaultFile: { id: string; md5: string | null },
+  ) {
+    const text = await (await this.drive.download(vaultFile.id)).text()
+    this.vault = parseVault(text)
+    this.location = location
+    await this.db.setKv(KV.vaultJson, text)
+    await this.db.setKv(KV.vaultMd5, vaultFile.md5)
+  }
+
+  /**
+   * The vault's folders in hidden storage, looked up once per visit (and after sign-in). The
+   * vault there must be this device's vault. Never creates anything: if hidden storage has no
+   * vault, this device's copy stays as it is and the user is told why nothing syncs.
+   */
+  ensureLocation(): Promise<VaultLocation> {
+    if (this.location) return Promise.resolve(this.location)
+    this.locating ??= (async () => {
+      const found = await findVaultFolder(this.drive)
+      if (!found?.vaultFile) throw new Error(NOT_IN_HIDDEN_STORAGE)
+      if (this.vault) {
+        const text = await (await this.drive.download(found.vaultFile.id)).text()
+        if (parseVault(text).vaultId !== this.vault.vaultId) throw new Error(DIFFERENT_VAULT)
+      }
+      this.location = found.location
+      this.emit()
+      void this.uploads.kick()
+      return found.location
+    })().finally(() => {
+      this.locating = null
+    })
+    return this.locating
   }
 
   // ---------------------------------------------------------------- setup
@@ -355,17 +410,35 @@ export class Controller extends Emitter {
     this.emit()
   }
 
-  /** Called once the user has confirmed the recovery words. Writes vault.json to Drive. */
+  /** "Cancel" on the create-a-vault screen: nothing is created; back to the start, signed out. */
+  leaveSetup() {
+    this.pendingSetup = null
+    this.auth.signOut()
+    if (this.drive instanceof HiddenOnlyDrive) this.drive.reset()
+    this.location = null
+    this.set({ phase: 'signedOut', error: null })
+  }
+
+  /**
+   * Called once the user has confirmed the recovery words. Writes vault.json to a new
+   * VaultDiary folder in Drive's hidden storage, but first looks again: if a vault already
+   * exists there (made on another device meanwhile), it refuses and offers Unlock instead.
+   */
   async finishSetup(): Promise<void> {
     const pending = this.pendingSetup
     if (!pending) return
     this.set({ busy: true, error: null })
     try {
-      if (!this.location) {
-        const created = await createVaultFolder(this.drive)
-        this.location = created.location
-        await this.db.setKv(KV.location, created.location)
+      const existing = await findVaultFolder(this.drive)
+      if (existing?.vaultFile) {
+        this.pendingSetup = null
+        await this.adoptFoundVault(existing.location, existing.vaultFile)
+        this.set({ phase: 'locked', error: VAULT_EXISTS })
+        return
       }
+      // Always a new folder: one without vault.json (e.g. an unfinished move) is never used.
+      const created = await createVaultFolder(this.drive)
+      this.location = created.location
       const text = JSON.stringify(pending.vault, null, 2)
       const file = await this.drive.createFile(
         this.location.rootId,
@@ -373,7 +446,6 @@ export class Controller extends Emitter {
         new Blob([text], { type: 'application/json' }),
       )
       await this.db.setKv(KV.vaultJson, text)
-      await this.db.setKv(KV.vaultDriveId, file.id)
       await this.db.setKv(KV.vaultMd5, file.md5)
       this.vault = pending.vault
       this.pendingSetup = null
@@ -673,6 +745,7 @@ export class Controller extends Emitter {
       session,
       getDrive: () => (this.auth.hasToken() ? this.drive : null),
       getLocation: () => this.location,
+      findLocation: () => this.ensureLocation(),
       readOnly: this.readOnly,
       onVaultChanged: (json) => {
         this.vault = parseVault(json)
@@ -813,10 +886,11 @@ export class Controller extends Emitter {
   ): Promise<Blob> {
     const queued = await this.db.uploadBlob(fileId)
     if (queued) return queued
-    if (!this.auth.hasToken() || !this.location) {
+    if (!this.auth.hasToken()) {
       throw new Error('Connect to Google Drive to download this attachment.')
     }
-    const [file] = await this.drive.findByName(this.location.filesId, `${fileId}.vdf`)
+    const loc = await this.ensureLocation()
+    const [file] = await this.drive.findByName(loc.filesId, `${fileId}.vdf`)
     if (!file) throw new Error('This attachment has not reached Google Drive yet.')
     return this.drive.download(file.id, onProgress)
   }
@@ -893,9 +967,9 @@ export class Controller extends Emitter {
     let source
     if (queued) source = blobSource(queued)
     else {
-      if (!this.location) throw new Error('Connect to Google Drive to play this attachment.')
       if (!this.auth.hasToken()) await this.waitForSignIn()
-      const [file] = await this.drive.findByName(this.location.filesId, `${attachment.fileId}.vdf`)
+      const loc = await this.ensureLocation()
+      const [file] = await this.drive.findByName(loc.filesId, `${attachment.fileId}.vdf`)
       if (!file) throw new Error('This attachment has not reached Google Drive yet.')
       source = driveSource(() => this.drive, file.id, file.size, {
         waitForSignIn: () => {
@@ -995,11 +1069,11 @@ export class Controller extends Emitter {
   }
 
   async backup(onProgress: (done: number, total: number) => void): Promise<Blob> {
-    if (!this.location || !this.auth.hasToken()) {
+    if (!this.auth.hasToken()) {
       throw new Error('Connect to Google Drive to make a backup.')
     }
     await this.sync?.sync()
-    const loc = this.location
+    const loc = await this.ensureLocation()
     const groups: [string, string][] = [
       ['', loc.rootId],
       ['entries/', loc.entriesId],
@@ -1014,9 +1088,21 @@ export class Controller extends Emitter {
     }
     const zip = new ZipWriter()
     let done = 0
+    // Downloads run up to four at once (fetched ahead), and go into the zip in order.
+    const pending: Promise<Blob>[] = []
+    let next = 0
+    const fetchAhead = () => {
+      while (next < items.length && pending.length < MAX_PARALLEL) {
+        const download = this.drive.download(items[next++].id)
+        download.catch(() => {}) // a failure is reported when its turn comes
+        pending.push(download)
+      }
+    }
     for (const item of items) {
       onProgress(done, items.length)
-      await zip.add(item.path, await this.drive.download(item.id))
+      fetchAhead()
+      const blob = await pending.shift()!
+      await zip.add(item.path, blob)
       done++
     }
     onProgress(done, items.length)
@@ -1148,8 +1234,8 @@ export class Controller extends Emitter {
     } catch {
       // unavailable
     }
-    if (this.location && this.auth.hasToken()) {
-      const loc = this.location
+    if (this.auth.hasToken()) {
+      const loc = await this.ensureLocation()
       const [root, entries, files, about] = await Promise.all([
         this.drive.list(loc.rootId),
         this.drive.list(loc.entriesId),
@@ -1175,6 +1261,7 @@ export class Controller extends Emitter {
     this.auth.signOut()
     this.vault = null
     this.location = null
+    if (this.drive instanceof HiddenOnlyDrive) this.drive.reset()
     this.account = null
     this.set({ phase: 'signedOut', error: null })
   }

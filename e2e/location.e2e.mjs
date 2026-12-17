@@ -29,6 +29,7 @@ const TODAY = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 async function setup(page) {
   await page.goto(URL)
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
+  await page.getByRole('button', { name: 'Create new vault' }).click()
   await page.getByRole('button', { name: 'Start' }).click()
   await page.getByLabel('Passphrase', { exact: true }).fill(PASS)
   await page.getByLabel('Repeat passphrase').fill(PASS)
