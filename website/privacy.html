@@ -84,7 +84,7 @@
             <p class="updated">
               <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false">
                 <use href="#i-clock" /></svg
-              >Last updated: 15 December 2026
+              >Last updated: 17 December 2026
             </p>
 
             <p class="lead">
@@ -129,8 +129,9 @@
                 through your passphrase and your 24 recovery words.
               </li>
               <li>
-                Your diary is kept on your iPhone, or in a folder in your own Google Drive, or both.
-                The apps can only see the files they created in your Drive.
+                Your diary is kept on your iPhone, or in a hidden, private area of your own Google
+                Drive that only Vault Diary can use, or both. The apps can't see any of your other
+                Drive files.
               </li>
               <li>No analytics, no advertising, no tracking, no cookies.</li>
               <li>
@@ -311,12 +312,15 @@
 
             <h3>In your own Google Drive (if you choose it)</h3>
             <p>
-              A folder named <code>VaultDiary</code> in <strong>your</strong> Google Drive holds
-              your diary. Everything in it is end-to-end encrypted, except <code>vault.json</code>,
-              which holds only the locked master key and the settings needed to unlock it, and no
-              diary content. Google can see the folder's random file names, file sizes and dates,
-              but not what is inside. We have no access to your Drive. The web app and the iPhone
-              app use the same format, so both can open the same diary.
+              Your diary is stored in a hidden, private area of <strong>your</strong> own Google
+              Drive that only Vault Diary can use (Google Drive's app data folder). It doesn't show
+              in your Drive's files, Recents or search, so it can't be deleted by mistake. It holds
+              a folder named <code>VaultDiary</code>. Everything in it is end-to-end encrypted,
+              except <code>vault.json</code>, which holds only the locked master key and the
+              settings needed to unlock it, and no diary content. Google can see the folder's random
+              file names, file sizes and dates, but not what is inside. We have no access to your
+              Drive. The web app and the iPhone app use the same format, so both can open the same
+              diary.
             </p>
 
             <h3>With us</h3>
@@ -331,24 +335,24 @@
             <h3>What Google data the apps access</h3>
             <ul>
               <li>
-                <strong>Google Drive, with the <code>drive.file</code> permission only.</strong>
-                This lets Vault Diary see, create, change and delete only the files and folders that
-                Vault Diary itself created in your Drive (your <code>VaultDiary</code> folder). It
-                cannot see or open any of your other Drive files.
+                <strong>Google Drive, with the <code>drive.appdata</code> permission only.</strong>
+                This gives Vault Diary a private app folder in your Drive that only Vault Diary can
+                use, where it keeps your encrypted diary. The app can see, create, change and delete
+                only the files in that folder. It cannot see or open any of your other Drive files.
               </li>
               <li>
                 <strong>Your Google email address and name</strong>, which come with Google sign-in.
                 The apps show your email address so you can see which Google account is connected.
                 <ul>
                   <li>
-                    On iPhone, the app asks Google only for <code>drive.file</code>, plus the basic
-                    <code>openid</code>, <code>email</code> and <code>profile</code> permissions
-                    that Google's sign-in library always adds. From that sign-in, Google gives the
-                    app your email address and name (along with your profile picture address and
-                    Google account id). The app shows only your email address, in Settings, and
-                    saves it in its own settings on your iPhone. It does not show or save your name;
-                    Google's sign-in library keeps its sign-in session in your iPhone's Keychain.
-                    None of these are sent to us.
+                    On iPhone, the app asks Google only for <code>drive.appdata</code>, plus the
+                    basic <code>openid</code>, <code>email</code> and
+                    <code>profile</code> permissions that Google's sign-in library always adds. From
+                    that sign-in, Google gives the app your email address and name (along with your
+                    profile picture address and Google account id). The app shows only your email
+                    address, in Settings, and saves it in its own settings on your iPhone. It does
+                    not show or save your name; Google's sign-in library keeps its sign-in session
+                    in your iPhone's Keychain. None of these are sent to us.
                   </li>
                   <li>
                     The web app reads your email address, your Google account name and how much
@@ -365,8 +369,8 @@
             <ul>
               <li>
                 Drive access is used only to save, sync and read your own encrypted diary files,
-                and, if you choose to delete your diary in the iPhone app, to move its folder to
-                your Drive's trash.
+                and, if you choose to delete your diary in the iPhone app, to delete them from your
+                Drive.
               </li>
               <li>
                 Your email address and name (and, in the web app, your storage use) stay only on
@@ -508,10 +512,9 @@
             <ul>
               <li>
                 <strong>Delete everywhere:</strong> Settings → Danger zone → Delete this diary. You
-                type DELETE and your passphrase. If the diary is synced, its <code>VaultDiary</code>
-                folder in Google Drive is moved to your Drive's trash (Google deletes trash after 30
-                days, or empty it sooner yourself). Then the diary, its Face ID key and the Google
-                sign-in are removed from the iPhone.
+                type DELETE and your passphrase. If the diary is synced, it is permanently deleted
+                from Google Drive; this can't be undone. Then the diary, its Face ID key and the
+                Google sign-in are removed from the iPhone.
               </li>
               <li>
                 <strong>Remove from this iPhone only</strong> (synced diaries): removes the iPhone's
@@ -537,15 +540,17 @@
                 signs that browser out of Google. Your diary stays in Google Drive.
               </li>
               <li>
-                To delete the diary itself, delete the <code>VaultDiary</code> folder in Google
-                Drive and empty your Drive's trash.
+                To delete the diary itself from Google Drive, follow the steps below (Delete hidden
+                app data).
               </li>
             </ul>
             <h3>Google Drive and Google access</h3>
             <ul>
               <li>
-                In <a href="https://drive.google.com">Google Drive</a>, delete the
-                <code>VaultDiary</code> folder, then empty the trash.
+                In <a href="https://drive.google.com">Google Drive</a> (on the web): Settings →
+                Manage apps → Vault Diary → Options → Delete hidden app data. This deletes your
+                encrypted diary from Google Drive for good, for both apps. Copies on your devices
+                are not affected.
               </li>
               <li>
                 To remove Vault Diary's access to your Google account, go to

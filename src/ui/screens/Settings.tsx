@@ -342,7 +342,8 @@ function Backup() {
       <p className="muted small">
         The backup is a zip of your whole vault exactly as stored in Drive — still encrypted,
         including vault.json. Open it later with the recovery tool, your passphrase or recovery
-        words.
+        words. Google Drive doesn't show Vault Diary's files, so this backup is how you keep your
+        own copy.
       </p>
       <p className="small" data-testid="last-backup">
         {last
@@ -488,6 +489,8 @@ function SyncDetails() {
       <dl className="facts">
         <dt>Google account</dt>
         <dd>{c.account?.email ?? 'Unknown'}</dd>
+        <dt>Where your diary is</dt>
+        <dd>In a hidden, private area of your own Google Drive that only Vault Diary can use.</dd>
         <dt>Last synced</dt>
         <dd>
           {s.lastSyncedAt ? new Date(s.lastSyncedAt).toLocaleString() : 'Not yet on this visit'}
@@ -495,6 +498,10 @@ function SyncDetails() {
         <dt>Entries waiting to upload</dt>
         <dd>{s.pendingEntries}</dd>
       </dl>
+      <p className="muted small" data-testid="delete-hidden-help">
+        To delete it: Google Drive → Settings → Manage apps → Vault Diary → Options → Delete hidden
+        app data.
+      </p>
       {s.error && <ErrorNote message={s.error} />}
       {s.problems.length > 0 && (
         <details>

@@ -8,9 +8,9 @@ import { Icon } from '../icons'
 import { printRecoverySheet } from '../print'
 import { RecoverySheet } from './RecoverySheet'
 
-type Step = 'intro' | 'passphrase' | 'words' | 'confirm'
+type Step = 'notice' | 'intro' | 'passphrase' | 'words' | 'confirm'
 
-const STEP_NUMBER = { intro: 0, passphrase: 1, words: 2, confirm: 3 } as const
+const STEP_NUMBER = { notice: 0, intro: 0, passphrase: 1, words: 2, confirm: 3 } as const
 
 function pickThree(): number[] {
   const picks = new Set<number>()
@@ -55,7 +55,9 @@ function WorkingButton(props: {
 
 export function Setup() {
   const c = useController()
-  const [step, setStep] = useState<Step>('intro')
+  // Hidden storage has no vault. Someone whose diary is elsewhere (another device, or the old
+  // visible folder the app can no longer see) must not start an empty one by mistake.
+  const [step, setStep] = useState<Step>('notice')
   const [p1, setP1] = useState('')
   const [p2, setP2] = useState('')
   const [wroteDown, setWroteDown] = useState(false)
@@ -115,7 +117,28 @@ export function Setup() {
 
   return (
     <div className="gate-step-body" key={step}>
-      {step !== 'intro' && <GateSteps current={STEP_NUMBER[step]} />}
+      {step !== 'intro' && step !== 'notice' && <GateSteps current={STEP_NUMBER[step]} />}
+
+      {step === 'notice' && (
+        <>
+          <div className="gate-intro">
+            <h1>No diary here yet</h1>
+            <p className="gate-lead" data-testid="create-notice">
+              Already use Vault Diary on another device? Open it there first. Creating a new vault
+              here starts an empty diary.
+            </p>
+          </div>
+          <ErrorNote message={c.error} onClose={() => c.clearError()} />
+          <button className="primary big gate-primary" onClick={() => setStep('intro')}>
+            Create new vault
+          </button>
+          <div className="gate-links">
+            <button type="button" className="link quiet-link" onClick={() => c.leaveSetup()}>
+              Cancel
+            </button>
+          </div>
+        </>
+      )}
 
       {step === 'intro' && (
         <>

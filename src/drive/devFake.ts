@@ -20,7 +20,11 @@ export async function createDevFakeDrive(auth: Auth): Promise<FakeDrive> {
   drive.onChange = () => {
     timer ??= setTimeout(() => {
       timer = null
-      void table.bulkPut([...drive.files.values()])
+      // Rewritten whole: deleted files (files.delete is permanent) must disappear too.
+      void db.transaction('rw', table, async () => {
+        await table.clear()
+        await table.bulkPut([...drive.files.values()])
+      })
     }, 200)
   }
   // Mirror the fake auth state and the browser's offline toggle (DevTools → Network → Offline).

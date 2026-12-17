@@ -9,12 +9,14 @@ devices can show. Use a phone and a laptop. Tick each box.
 
 - [ ] Open the Firebase URL in a fresh browser profile. Welcome screen shows; no requests to any
       host other than the site, `accounts.google.com` and `www.googleapis.com` (DevTools → Network).
-- [ ] Sign in with Google. The consent screen asks only for "files you use with this app".
-- [ ] A `VaultDiary` folder appears in drive.google.com with `entries/` and `files/` inside.
+- [ ] Sign in with Google. The consent screen asks only for "its own configuration data in your
+      Google Drive" (`drive.appdata`).
+- [ ] Nothing appears in drive.google.com (the vault is in Drive's hidden app data folder). It
+      shows under Google Drive → Settings → Manage apps → Vault Diary ("Hidden app data").
 - [ ] Passphrase shorter than 10 characters is refused; mismatched repeat is refused.
 - [ ] 24 words are shown. **Print recovery sheet** prints only the sheet (words, vault id).
 - [ ] Typing a wrong word at the confirmation step is refused; the right words create the vault.
-- [ ] `vault.json` appears in Drive and contains no readable diary data.
+- [ ] `vault.json` contains no readable diary data (check it in an encrypted backup zip).
 
 ## B. Writing
 
@@ -25,8 +27,8 @@ devices can show. Use a phone and a laptop. Tick each box.
 - [ ] Markdown preview renders headings, lists, bold, links (links open in a new tab).
 - [ ] Choose a mood; it shows on the card.
 - [ ] Delete an entry (confirm); it disappears here and from Drive's `entries/` after sync
-      (it goes to Drive's trash).
-- [ ] Drive file names in `entries/` and `files/` are random ids only.
+      (deleted for good: hidden app data has no Drive trash).
+- [ ] Drive file names in `entries/` and `files/` are random ids only (check the backup zip).
 
 ## C. Attachments
 
@@ -35,7 +37,7 @@ devices can show. Use a phone and a laptop. Tick each box.
       off: it continues from where it stopped (not from 0 %).
 - [ ] Close the app during an upload; reopen and unlock: the upload resumes.
 - [ ] **Download** each attachment; it opens and is identical to the original.
-- [ ] **Remove** an attachment; its `.vdf` goes to Drive's trash after sync.
+- [ ] **Remove** an attachment; its `.vdf` is deleted from Drive after sync.
 
 ## D. Timeline and calendar
 
@@ -142,7 +144,7 @@ Use a real device for each row. "Add" = Settings → Passkeys → **Add passkey*
       themselves within a few minutes of unlocking (watch the timeline). No "(conflict copy)"
       entries appear even if phone and laptop are both open.
 - [ ] Remove an attachment that has a thumbnail: after sync both its `.vdf` and the thumbnail's
-      go to Drive's trash.
+      are deleted from Drive.
 - [ ] **Firebase only**: `curl -I https://YOUR-FIREBASE-ID.web.app/` shows
       `Permissions-Policy: camera=(self), microphone=(self), …` and `media-src 'self' blob:` in
       the CSP.
@@ -317,11 +319,12 @@ and fully uploaded (Settings → Sync shows nothing waiting).
 3. [ ] Download `recovery.html` from Settings. Make an encrypted backup zip too.
 4. [ ] **Clear the browser data** for the site (Settings → Privacy → Site data, or DevTools →
        Application → Clear storage). Reopening the site should show the Welcome screen.
-5. [ ] In drive.google.com, right-click `VaultDiary` → **Download**. Keep the zip(s).
-6. [ ] Turn off Wi-Fi. Open `recovery.html`, choose the Drive zip(s), enter the passphrase →
+5. [ ] (The vault is in Drive's hidden app data folder, so it can't be downloaded from
+       drive.google.com: the backup zip from step 3 is the copy to recover from.)
+6. [ ] Turn off Wi-Fi. Open `recovery.html`, choose the backup zip, enter the passphrase →
        **Decrypt** → **Download everything**. Check: 10 `.md` files in `entries/<date>/`, every
        attachment in `files/` opens and matches the original.
-7. [ ] Repeat step 6 with the backup zip and the **24 recovery words** instead of the passphrase.
+7. [ ] Repeat step 6 with the **24 recovery words** instead of the passphrase.
 8. [ ] With Python: `pip install cryptography argon2-cffi`, then
        `python3 recovery/recover.py ~/Downloads/VaultDiary-*.zip -o ~/recovered` → enter the
        passphrase. Check the same 10 entries and all attachments. Run again with `--words`.

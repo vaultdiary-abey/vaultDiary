@@ -18,10 +18,16 @@ export interface About {
   limit: number | null
 }
 
-/** The subset of Drive v3 the app uses. Implemented by HttpDrive and FakeDrive. */
+/**
+ * The subset of Drive v3 the app uses. Implemented by HttpDrive and FakeDrive, and wrapped by
+ * HiddenOnlyDrive (guard.ts). Everything lives in Drive's hidden app data folder
+ * (docs/HIDDEN_STORAGE.md): every list is limited to it, and `createFolder(name, null)` creates
+ * a folder directly inside it.
+ */
 export interface DriveClient {
   about(): Promise<About>
   findFolders(query: { appProperty?: [string, string]; name?: string }): Promise<DriveFile[]>
+  /** `parentId` null: directly inside the hidden app data folder. */
   createFolder(
     name: string,
     parentId: string | null,
@@ -36,8 +42,11 @@ export interface DriveClient {
   download(fileId: string, onProgress?: (done: number, total: number) => void): Promise<Blob>
   /** Bytes start…end (inclusive) of a file, with an HTTP Range request (streaming playback). */
   downloadRange(fileId: string, start: number, end: number): Promise<Uint8Array<ArrayBuffer>>
-  /** Moves to Drive's trash (recoverable there for 30 days). */
-  trash(fileId: string): Promise<void>
+  /**
+   * Deletes a file for good (files.delete). Files in Drive's hidden app data folder can't be
+   * moved to the trash, so there is nothing to restore afterwards. A file already gone is fine.
+   */
+  deleteFile(fileId: string): Promise<void>
   startResumable(parentId: string, name: string, size: number): Promise<string>
   putSlice(
     sessionUrl: string,
@@ -72,11 +81,17 @@ export class DriveError extends Error {
     this.name = 'DriveError'
     this.status = status
   }
+  /** Drive's error reason, e.g. "rateLimitExceeded", when it sent one. */
+  reason: string | null = null
   get retryable(): boolean {
     return this.status === 429 || this.status === 403 || this.status >= 500
   }
 }
 
 export const FOLDER_MIME = 'application/vnd.google-apps.folder'
+/** Drive's hidden app data folder: the `spaces` value for lists and the alias for parents. */
+export const HIDDEN_SPACE = 'appDataFolder'
+/** The only OAuth scope the web app asks for (plus nothing else; see docs/HIDDEN_STORAGE.md). */
+export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
 /** Drive requires resumable slices to be multiples of 256 KiB (except the last). */
 export const UPLOAD_SLICE = 8 * 1024 * 1024

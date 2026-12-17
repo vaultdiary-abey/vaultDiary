@@ -8,8 +8,8 @@ export function RecoverySheet({ words }: { words: string[] }) {
     <div className="recovery-sheet" aria-hidden="true">
       <h1>Vault Diary — recovery sheet</h1>
       <p>
-        These 24 words unlock your diary if you forget your passphrase. Anyone who has them and your
-        Google Drive files can read your diary. Keep this sheet somewhere safe and private.
+        These 24 words unlock your diary if you forget your passphrase. Anyone who has them and a
+        copy of your encrypted diary can read it. Keep this sheet somewhere safe and private.
       </p>
       <table>
         <tbody>
@@ -38,10 +38,15 @@ export function RecoverySheet({ words }: { words: string[] }) {
       </dl>
       <h2>If the app is ever gone</h2>
       <ol>
-        <li>Download the VaultDiary folder from drive.google.com (right-click → Download).</li>
+        <li>
+          Use an encrypted backup made in the app: Settings → Backup and recovery → Download
+          encrypted backup (.zip). Make one now and then and keep it somewhere safe. Your diary is
+          stored in a hidden, private area of your Google Drive that only Vault Diary can use, so it
+          can't be downloaded from drive.google.com.
+        </li>
         <li>
           Open <strong>recovery.html</strong> (offline recovery tool from the app's Settings, or
-          from the project's <em>recovery</em> folder) in any browser, pick the download and enter
+          from the project's <em>recovery</em> folder) in any browser, pick the backup and enter
           these words. Or run <em>recover.py</em>.
         </li>
       </ol>

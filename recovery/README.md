@@ -4,11 +4,15 @@ Two independent ways to get your diary back **without the app, without Google si
 the internet**. Both need your passphrase _or_ your 24 recovery words. (Passkeys can't be used
 here: they only work inside the app, on the site where they were made.)
 
-First get the encrypted files onto your computer, either:
+First get the encrypted files onto your computer:
 
-- **From Google Drive:** open drive.google.com, right-click the `VaultDiary` folder → Download.
-  Drive gives you one or more `VaultDiary-….zip` files. You don't need to unzip them.
-- **From a backup:** the `VaultDiary-backup-YYYY-MM-DD.zip` made in Settings → Encrypted backup.
+- **From a backup:** the `VaultDiary-backup-YYYY-MM-DD.zip` made in the app (web app: Settings →
+  Backup and recovery → Download encrypted backup (.zip)). Make one now and then and keep it
+  somewhere safe.
+- The apps keep the diary in a hidden, private area of your own Google Drive that only Vault
+  Diary can use, so it can't be downloaded from drive.google.com. A `VaultDiary` folder (or
+  Drive's `VaultDiary-….zip` downloads of it) saved from Drive before the diary moved there still
+  works with both tools.
 
 What you get back:
 
@@ -30,7 +34,7 @@ printed recovery sheet.
 
 1. Get `recovery.html` from this folder, or from the app's Settings page ("Download recovery tool").
 2. Disconnect from the internet if you like, then open the file in Chrome, Edge, Firefox or Safari.
-3. Choose the downloaded zip(s), or the unzipped `VaultDiary` folder.
+3. Choose the backup zip(s), or an unzipped `VaultDiary` folder.
 4. Enter your passphrase, or switch to "recovery words" and type the 24 words.
 5. Tap **Decrypt**. Download everything as one zip, or individual files.
 

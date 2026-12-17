@@ -1,4 +1,7 @@
-// Two-way sync of entries between IndexedDB and Drive.
+// Two-way sync of entries between IndexedDB and Drive (its hidden app data folder).
+//
+// No Drive changes feed (changes.list) is used: each sync lists the vault's folders and compares
+// names and md5 checksums (docs/HIDDEN_STORAGE.md §5).
 //
 // Change detection uses Drive's md5Checksum: every save re-encrypts with fresh IVs, so any edit
 // changes it. When an entry changed on both sides since the last sync, Drive's version keeps the
@@ -37,6 +40,12 @@ export interface SyncDeps {
   session: VaultSession
   getDrive: () => DriveClient | null
   getLocation: () => VaultLocation | null
+  /**
+   * Finds the vault in hidden storage when this device doesn't know where it is yet (e.g. the
+   * first run after the move to hidden storage cleared the saved folder ids). Throws with a
+   * message for the user if it isn't there.
+   */
+  findLocation?: () => Promise<VaultLocation | null>
   readOnly: boolean
   /** Called when another device changed vault.json (e.g. a new passphrase). */
   onVaultChanged?: (json: string) => void
@@ -110,8 +119,7 @@ export class SyncEngine extends Emitter {
   private async run(): Promise<void> {
     const { db, session, getDrive, getLocation, readOnly } = this.deps
     const drive = getDrive()
-    const location = getLocation()
-    if (!drive || !location) {
+    if (!drive) {
       this.set({ state: 'needs-auth' })
       return
     }
@@ -119,6 +127,8 @@ export class SyncEngine extends Emitter {
     this.set({ state: 'syncing', error: null, problems: [] })
     const problems: string[] = []
     try {
+      const location = getLocation() ?? (await this.deps.findLocation?.()) ?? null
+      if (!location) throw new Error('Your diary was not found in Google Drive.')
       const rootFiles = await drive.list(location.rootId)
       const newest = (name: string) =>
         rootFiles
@@ -128,7 +138,7 @@ export class SyncEngine extends Emitter {
       const vaultPending = await db.getKv<boolean>(KV.vaultDirty)
       if (!vaultRemote && !vaultPending) {
         problems.push(
-          'vault.json was missing from the VaultDiary folder in Google Drive; this device restored it.',
+          "vault.json was missing from Vault Diary's hidden storage in Google Drive; this device restored it.",
         )
         if (!readOnly) await db.setKv(KV.vaultDirty, true)
       }
@@ -186,7 +196,6 @@ export class SyncEngine extends Emitter {
         throw new Error('vault.json on Drive belongs to a different vault than this device.')
       }
       await db.setKv(KV.vaultJson, text)
-      await db.setKv(KV.vaultDriveId, remote.id)
       await db.setKv(KV.vaultMd5, remote.md5)
       if (text !== json) this.deps.onVaultChanged?.(text)
     }
@@ -273,7 +282,6 @@ export class SyncEngine extends Emitter {
         : text
       await db.setKv(KV.vaultJson, finalText)
       await db.setKv(KV.vaultOps, remaining)
-      await db.setKv(KV.vaultDriveId, file.id)
       await db.setKv(KV.vaultMd5, file.md5)
       await db.setKv(KV.vaultDirty, remaining.length > 0)
       return finalText
@@ -286,7 +294,8 @@ export class SyncEngine extends Emitter {
     for (const d of await db.deletes.toArray()) {
       const [folder, name] = d.path.split('/')
       const parent = folder === 'files' ? location.filesId : location.entriesId
-      for (const f of await drive.findByName(parent, name)) await drive.trash(f.id)
+      // Permanent: files in the hidden app data folder can't go to Drive's trash.
+      for (const f of await drive.findByName(parent, name)) await drive.deleteFile(f.id)
       await db.deletes.delete(d.path)
     }
   }
@@ -330,6 +339,12 @@ export class SyncEngine extends Emitter {
     for (const [id, file] of remote) {
       const rec = records.get(id)
       if (rec && rec.driveId === file.id && rec.remoteMd5 === file.md5) continue
+      if (rec && !rec.driveId && rec.syncedUpdatedAt && file.md5 && rec.remoteMd5 === file.md5) {
+        // Drive ids were cleared (move to hidden storage) but these are the very bytes this
+        // device last synced: just remember the new id, no need to download it again.
+        await this.adoptDriveId(id, file)
+        continue
+      }
       tasks.push(async () => {
         try {
           return await this.reconcile(drive, id, file)
@@ -347,7 +362,8 @@ export class SyncEngine extends Emitter {
     const results = await runLimited(tasks, 4)
     let changed = results.some(Boolean)
 
-    const synced = [...records.values()].filter((r) => r.driveId)
+    // Synced before: has a Drive id, or had one before the ids were cleared for hidden storage.
+    const synced = [...records.values()].filter((r) => r.driveId || r.syncedUpdatedAt)
     const vanished = synced.filter((r) => !remote.has(r.id))
     // If the folder was trashed or emptied, Drive simply lists nothing. Never let that wipe the
     // offline copy: mass disappearances are reported instead of applied.
@@ -355,7 +371,8 @@ export class SyncEngine extends Emitter {
     if (vanished.length && (suspicious || massVanish)) {
       problems.push(
         `${vanished.length} entries disappeared from Google Drive at once, so this device kept its ` +
-          'copies. If the VaultDiary folder was moved to the trash, restore it in drive.google.com.',
+          "copies. If Vault Diary's hidden data was deleted from Google Drive, it can't be " +
+          'restored there: make an encrypted backup from this device now.',
       )
     } else {
       for (const rec of vanished) changed = (await this.remoteDeleted(rec.id)) || changed
@@ -364,6 +381,15 @@ export class SyncEngine extends Emitter {
     if (allLocal && session.summaries.size === 0) await db.deleteKv(KV.indexData)
     session.changed()
     return { changed, complete: allLocal && !(vanished.length && (suspicious || massVanish)) }
+  }
+
+  /** Records the Drive id of a file whose bytes this device already has (same md5). */
+  private async adoptDriveId(id: string, file: DriveFile): Promise<void> {
+    const { db } = this.deps
+    await db.transaction('rw', db.entries, async () => {
+      const fresh = await db.entries.get(id)
+      if (fresh && !fresh.driveId) await db.entries.update(id, { driveId: file.id })
+    })
   }
 
   private async localEntry(rec: EntryRecord): Promise<Entry | null> {
@@ -502,7 +528,7 @@ export class SyncEngine extends Emitter {
       if (session.locked) break
       try {
         if (rec.deleted) {
-          if (rec.driveId) await drive.trash(rec.driveId)
+          if (rec.driveId) await drive.deleteFile(rec.driveId)
           await db.transaction('rw', db.entries, async () => {
             const fresh = await db.entries.get(rec.id)
             if (fresh && fresh.rev === rec.rev) await db.entries.delete(rec.id)

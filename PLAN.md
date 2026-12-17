@@ -10,7 +10,8 @@ Phase 1 only. Phase 2 (search, tags UI, thumbnails, media players, passkeys) is 
 3. `FORMAT.md` documenting the exact on-disk format.
 4. Python `recovery/recover.py` + committed fixture vault written by the app's own code, and a
    cross-check test.
-5. Drive layer: GIS token client, Drive REST v3 client (`drive.file`), resumable uploads, an
+5. Drive layer: GIS token client, Drive REST v3 client (`drive.file` then; since the move to hidden
+   storage `drive.appdata`, see docs/HIDDEN_STORAGE.md), resumable uploads, an
    in-memory fake Drive for tests and for `npm run dev:fake`.
 6. Local store (Dexie), upload queue with backoff, sync engine with conflict copies. Tests with
    fake-indexeddb + fake Drive.

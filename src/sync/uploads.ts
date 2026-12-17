@@ -1,5 +1,7 @@
 // Upload queue for attachments. Items are encrypted Blobs in IndexedDB, so they survive closing
 // the app and going offline; uploads use Drive resumable sessions, one 8 MiB slice at a time.
+// Up to four files upload at once (docs/HIDDEN_STORAGE.md §6); the Drive client shares one
+// rate-limit backoff between them.
 // The file is read from IndexedDB afresh for every slice and never held across a write to the
 // queue: Safari invalidates Blobs read from IndexedDB when their record is written again.
 import { Emitter } from '../core/emitter'
@@ -7,6 +9,7 @@ import { AuthError, DriveError, OfflineError, UPLOAD_SLICE, type DriveClient } f
 import type { VaultLocation } from '../drive/vaultFolder'
 import type { UploadRecord, VaultDB } from '../storage/db'
 import { backoffDelay } from './backoff'
+import { MAX_PARALLEL } from '../drive/throttle'
 
 /** Drive keeps resumable sessions for a week; start over well before that. */
 const SESSION_MAX_AGE = 5 * 24 * 3600_000
@@ -61,7 +64,10 @@ export class UploadQueue extends Emitter {
   private again = false
   private timer: ReturnType<typeof setTimeout> | null = null
   private progress = new Map<string, UploadProgress>()
-  private activeId: string | null = null
+  /** Files uploading right now (at most `parallel`). */
+  private active = new Set<string>()
+  /** Most files uploading at once. */
+  parallel = MAX_PARALLEL
   blocked: QueueBlock = null
   now: () => number = Date.now
   /** Tests shorten these. */
@@ -101,7 +107,7 @@ export class UploadQueue extends Emitter {
       attempts: r.attempts,
       lastError: r.lastError,
       nextAttemptAt: r.nextAttemptAt,
-      active: this.activeId === r.fileId,
+      active: this.active.has(r.fileId),
     }
   }
 
@@ -152,27 +158,48 @@ export class UploadQueue extends Emitter {
       await this.db.migrateUploadBlobs().catch(() => 0)
     }
     await this.refresh()
-    for (;;) {
-      const drive = this.getDrive()
-      const location = this.getLocation()
-      if (!drive || !location) {
-        this.blocked = 'auth'
-        this.emit()
-        return
+    const running = new Map<string, Promise<void>>()
+    let stopped = false
+    try {
+      for (;;) {
+        const drive = this.getDrive()
+        const location = this.getLocation()
+        if (!drive || !location) {
+          this.blocked = 'auth'
+          this.emit()
+          return
+        }
+        if (!stopped) {
+          const records = await this.db.uploads.orderBy('nextAttemptAt').toArray()
+          if (!records.length && !running.size) {
+            this.blocked = null
+            this.emit()
+            return
+          }
+          const due = records.filter((r) => r.nextAttemptAt <= this.now() && !running.has(r.fileId))
+          for (const rec of due.slice(0, Math.max(0, this.parallel - running.size))) {
+            running.set(
+              rec.fileId,
+              this.upload(drive, location, rec)
+                .then(
+                  // Offline or signed out: start nothing new; the others finish or fail alone.
+                  (outcome) => void (outcome === 'stop' && (stopped = true)),
+                  () => void (stopped = true),
+                )
+                .finally(() => running.delete(rec.fileId)),
+            )
+          }
+          if (!running.size) {
+            const waiting = records.filter((r) => r.nextAttemptAt > this.now())
+            if (waiting.length) this.schedule(waiting[0].nextAttemptAt)
+            return
+          }
+        }
+        if (!running.size) return
+        await Promise.race(running.values())
       }
-      const records = await this.db.uploads.orderBy('nextAttemptAt').toArray()
-      if (!records.length) {
-        this.blocked = null
-        this.emit()
-        return
-      }
-      const due = records.find((r) => r.nextAttemptAt <= this.now())
-      if (!due) {
-        this.schedule(records[0].nextAttemptAt)
-        return
-      }
-      const outcome = await this.upload(drive, location, due)
-      if (outcome === 'stop') return
+    } finally {
+      await Promise.all(running.values())
     }
   }
 
@@ -191,7 +218,7 @@ export class UploadQueue extends Emitter {
     rec: UploadRecord,
   ): Promise<'next' | 'stop'> {
     const name = `${rec.fileId}.vdf`
-    this.activeId = rec.fileId
+    this.active.add(rec.fileId)
     const generation = this.retryGeneration
     try {
       let status: Awaited<ReturnType<DriveClient['queryResumable']>> | null = null
@@ -246,7 +273,7 @@ export class UploadQueue extends Emitter {
         sliceDone = true
       }
       if (status.file.size !== rec.size) {
-        await drive.trash(status.file.id)
+        await drive.deleteFile(status.file.id)
         throw new DriveError(0, 'Drive stored the wrong number of bytes; uploading again.')
       }
       await this.finish(rec)
@@ -273,7 +300,7 @@ export class UploadQueue extends Emitter {
       })
       return offline ? 'stop' : 'next'
     } finally {
-      this.activeId = null
+      this.active.delete(rec.fileId)
       // Show the item as waiting again (with its error, if any), not as still uploading.
       const p = this.progress.get(rec.fileId)
       if (p) this.progress.set(rec.fileId, { ...p, active: false })

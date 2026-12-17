@@ -9,7 +9,9 @@ All cryptography is standard: **AES-256-GCM** (128-bit tag, 96-bit IV), **Argon2
 
 ## 1. Folder layout
 
-The app creates a normal, visible folder in the user's Google Drive:
+The app creates this folder in Google Drive's hidden app data folder (`appDataFolder`, see
+docs/HIDDEN_STORAGE.md; before December 2026 it was a visible folder in My Drive). The layout and
+the files are the same either way:
 
 ```
 VaultDiary/

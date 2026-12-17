@@ -90,6 +90,7 @@ console.log('Set up a vault with a video attachment')
 async function setupVault(p, name, bytes) {
   await p.goto(URL)
   await p.getByRole('button', { name: 'Sign in with Google' }).click()
+  await p.getByRole('button', { name: 'Create new vault' }).click()
   await p.getByRole('button', { name: 'Start' }).click()
   await p.getByLabel('Passphrase', { exact: true }).fill(PASS)
   await p.getByLabel('Repeat passphrase').fill(PASS)
