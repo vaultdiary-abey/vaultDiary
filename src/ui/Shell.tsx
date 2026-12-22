@@ -4,6 +4,7 @@ import { formatBytes } from '../lib/download'
 import { Banner, IconButton, Toasts, UpdateBanner } from './components'
 import { TopBarSlot } from './topBarSlot'
 import { useController } from './controllerContext'
+import { EntryMenuHost } from './EntryMenu'
 import { Icon, type IconName } from './icons'
 import { Logo } from './Gate'
 import { RecoveryReminder, RecoveryWordsSheet } from './RecoveryWords'
@@ -316,12 +317,33 @@ const FAB_ROUTES: Route['name'][] = ['day', 'timeline', 'insights', 'places']
 /** The stronger recovery-words reminder only appears here, never over writing or reading. */
 const HOME_ROUTES: Route['name'][] = ['day', 'timeline', 'insights']
 
+/**
+ * A file dropped where nothing takes it would replace the app with that file (and lock the
+ * diary): ignore it instead. The editor handles its own drops first (see useIncomingFiles).
+ */
+function useNoStrayDrops() {
+  useEffect(() => {
+    const ignore = (e: DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes('Files')) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'none'
+    }
+    window.addEventListener('dragover', ignore)
+    window.addEventListener('drop', ignore)
+    return () => {
+      window.removeEventListener('dragover', ignore)
+      window.removeEventListener('drop', ignore)
+    }
+  }, [])
+}
+
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   const c = useController()
   const wide = useWide()
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const [help, setHelp] = useState(false)
   useShortcuts(route, wide, () => setHelp(true))
+  useNoStrayDrops()
   const newDate =
     route.name === 'day' ? route.date : route.name === 'insights' ? (route.day ?? null) : null
   const split = wide && ['entry', 'timeline', 'new', 'insights'].includes(route.name)
@@ -417,6 +439,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
         </main>
       </div>
       <Toasts />
+      <EntryMenuHost />
       {c.recoverySheetOpen && <RecoveryWordsSheet />}
       {HOME_ROUTES.includes(route.name) && <RecoveryReminder />}
       {help && <ShortcutSheet onClose={() => setHelp(false)} />}

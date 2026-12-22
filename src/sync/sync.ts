@@ -372,7 +372,7 @@ export class SyncEngine extends Emitter {
       problems.push(
         `${vanished.length} entries disappeared from Google Drive at once, so this device kept its ` +
           "copies. If Vault Diary's hidden data was deleted from Google Drive, it can't be " +
-          'restored there: make an encrypted backup from this device now.',
+          'restored there: make an encrypted copy from this device now.',
       )
     } else {
       for (const rec of vanished) changed = (await this.remoteDeleted(rec.id)) || changed

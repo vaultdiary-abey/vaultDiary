@@ -7,6 +7,7 @@ import { mediaKind } from '../media/kind'
 import { href } from './router'
 import { Thumb } from './Thumb'
 import { LocationChip } from './Location'
+import { useEntryMenuTrigger } from './entryMenuStore'
 import { Icon } from './icons'
 
 const MAX_TAGS = 3
@@ -44,6 +45,9 @@ export function EntryCard({
     atts.find((a) => a.thumbFileId) ??
     atts.find((a) => ['image', 'video'].includes(mediaKind(a.mime, a.name)))
   const day = parseDate(d.date)
+  const link = to ?? href({ name: 'entry', id: d.id, edit: false })
+  // Not for entries that are still downloading: there is nothing to act on yet.
+  const menu = useEntryMenuTrigger(d.id, link, item.kind === 'entry')
   const cls = [
     'entry-card',
     'entry-row',
@@ -58,7 +62,9 @@ export function EntryCard({
   return (
     <a
       className={cls}
-      href={to ?? href({ name: 'entry', id: d.id, edit: false })}
+      href={link}
+      draggable={false}
+      {...menu}
       data-entry-id={d.id}
       aria-current={selected ? 'true' : undefined}
     >

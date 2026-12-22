@@ -3,7 +3,7 @@
 //   node e2e/passkey.e2e.mjs    (URL defaults to http://localhost:5173/)
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { createDiary, readWords } from './setup.mjs'
+import { createDiary, openSettings, readWords } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -59,7 +59,7 @@ async function setupVault(page) {
 }
 
 async function addPasskey(page, label) {
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await openSettings(page, 'Security')
   await page.getByRole('button', { name: 'Add passkey' }).click()
   await page.getByLabel('Your passphrase').fill('wrong passphrase!!')
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -132,7 +132,7 @@ console.log('Passphrase still works; changing it keeps the passkey')
 await page.getByRole('button', { name: 'Lock now' }).click()
 await page.getByLabel('Passphrase').fill(PASS)
 await page.getByRole('button', { name: 'Unlock', exact: true }).click()
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Security')
 await page.getByLabel('Current passphrase').fill(PASS)
 await page.getByLabel('New passphrase', { exact: true }).fill(NEWPASS)
 await page.getByLabel('Repeat new passphrase').fill(NEWPASS)
@@ -154,7 +154,7 @@ await page.getByRole('link', { name: 'New entry', exact: true }).click()
 await page.getByLabel('Entry text').fill('Something to export')
 await page.waitForTimeout(1200)
 await page.getByRole('button', { name: 'Done' }).click()
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Copies')
 const exportCard = page.locator('.card.export')
 await exportCard.getByRole('button', { name: 'Export…' }).click()
 const [exported] = await Promise.all([
@@ -166,7 +166,7 @@ await page.getByRole('link', { name: 'Today' }).click()
 
 // Before the forced failure below: the virtual authenticator refuses every request after it.
 console.log('Recovery words, confirmed with the passkey')
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Security')
 await page.locator('.passkey-list li', { hasText: 'Test laptop' }).getByRole('button').click()
 // No recovery words yet: the passphrase would be the only way in, so the app asks first.
 await page
@@ -201,7 +201,7 @@ await a.cdp.send('WebAuthn.setUserVerified', {
 })
 
 console.log('Remove the passkey')
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Security')
 await page.locator('.passkey-list li', { hasText: 'Test laptop' }).getByRole('button').click()
 await page.getByText('No passkeys yet.').waitFor()
 vault = await vaultJson(page)
@@ -233,7 +233,7 @@ await b.context.close()
 console.log('Browser without WebAuthn: the option is hidden and explained')
 const c = await open(browser, { noWebAuthn: true })
 await setupVault(c.page)
-await c.page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(c.page, 'Security')
 await c.page.getByText("This browser doesn't support passkeys.").waitFor()
 assert(
   !(await c.page.getByRole('button', { name: 'Add passkey' }).isVisible()),

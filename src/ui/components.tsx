@@ -10,7 +10,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useController } from './controllerContext'
 import { Icon, type IconName } from './icons'
-import { currentToasts, subscribeToasts } from './toast'
+import { currentToasts, dismissToast, subscribeToasts } from './toast'
 import { TopBarSlot } from './topBarSlot'
 
 export function Spinner({ label }: { label?: string }) {
@@ -507,8 +507,20 @@ export function Toasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {list.map((t) => (
-        <div key={t.id} className="toast">
+        <div key={t.id} className={`toast${t.action ? ' has-action' : ''}`}>
           {t.text}
+          {t.action && (
+            <button
+              type="button"
+              className="toast-action"
+              onClick={() => {
+                dismissToast(t.id)
+                t.action?.run()
+              }}
+            >
+              {t.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>

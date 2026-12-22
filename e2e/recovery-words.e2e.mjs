@@ -4,7 +4,7 @@
 //   node e2e/recovery-words.e2e.mjs      (URL defaults to http://localhost:5173/)
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { createDiary, readWords, saveRecoveryWords } from './setup.mjs'
+import { createDiary, openSettings, readWords, saveRecoveryWords } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -168,7 +168,7 @@ const withFirst = await driveVault()
 assert(true, 'saved to Google Drive')
 
 console.log('Replacing them')
-await link('Settings').click()
+await openSettings(page, 'Security')
 assert(
   /^Set up on /.test(await page.getByTestId('recovery-status').innerText()),
   'Settings shows when they were set up',
@@ -214,9 +214,10 @@ p2.on('pageerror', (e) => errors.push(e.message))
 p2.on('dialog', (d) => d.accept())
 await p2.goto(URL)
 await createDiary(p2, PASS)
-await p2.getByRole('link', { name: 'Settings' }).click()
+await openSettings(p2, 'Security')
 await p2.getByText('Not set up', { exact: true }).waitFor()
 await p2.screenshot({ path: `${SHOTS}/rw-7-settings.png` })
+await openSettings(p2)
 await p2.getByRole('button', { name: 'Remove vault from this device' }).click()
 const ask = p2.getByRole('dialog', { name: 'Save your recovery words first?' })
 await ask.waitFor()
@@ -239,7 +240,7 @@ await strong.getByRole('button', { name: 'Not now' }).click()
 await p2.getByRole('link', { name: 'Timeline' }).click()
 await p2.getByRole('link', { name: 'Today' }).click()
 assert(!(await strong.count()), 'the stronger reminder shows once')
-await p2.getByRole('link', { name: 'Settings' }).click()
+await openSettings(p2)
 await p2.getByRole('button', { name: 'Remove vault from this device' }).click()
 await ask.getByRole('button', { name: 'Continue without recovery words' }).click()
 await p2.getByRole('button', { name: 'Get started' }).waitFor()

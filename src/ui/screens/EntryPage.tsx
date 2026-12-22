@@ -29,12 +29,13 @@ import {
   Popover,
   ProgressBar,
 } from '../components'
-import { toast } from '../toast'
 import { Icon } from '../icons'
 import { modKey, SAVE_EVENT } from '../shortcuts'
 import { useWide } from '../useMedia'
 import { useController } from '../controllerContext'
+import { confirmDelete, deleteWithUndo } from '../entryActions'
 import { goBack, href, navigate, type Route } from '../router'
+import { useIncomingFiles } from '../useIncomingFiles'
 import { LocationChip, LocationSheet } from '../Location'
 import {
   geolocationAvailable,
@@ -264,10 +265,9 @@ function EntryView({ entry, closeTo }: { entry: Entry; closeTo?: Route }) {
     else delete next.location
     await session.save(next)
   }
-  const remove = async () => {
-    if (!confirm('Delete this entry and its attachments? This cannot be undone in the app.')) return
-    await c.session?.remove(entry.id)
-    toast('Entry deleted')
+  const remove = () => {
+    if (!confirmDelete()) return
+    deleteWithUndo(c, entry.id)
     if (wide) navigate(closeTo ?? { name: 'timeline', tag: null }, true)
     else navigate({ name: 'day', date: entry.date }, true)
   }
@@ -295,12 +295,7 @@ function EntryView({ entry, closeTo }: { entry: Entry; closeTo?: Route }) {
         actions={
           !c.readOnly && (
             <>
-              <IconButton
-                icon="trash"
-                label="Delete"
-                className="danger"
-                onClick={() => void remove()}
-              />
+              <IconButton icon="trash" label="Delete" className="danger" onClick={remove} />
               <a
                 className="primary small button-like"
                 href={href({ name: 'entry', id: entry.id, edit: true })}
@@ -387,7 +382,16 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<SaveState>(isDraft ? 'new' : 'saved')
   const [error, setError] = useState<string | null>(null)
-  const [encrypting, setEncrypting] = useState<{ name: string; done: number; total: number }[]>([])
+  const [encrypting, setEncrypting] = useState<
+    { id: number; name: string; done: number; total: number }[]
+  >([])
+  const [finishing, setFinishing] = useState(false)
+  const editorRef = useRef<HTMLDivElement>(null)
+  /** Files are added one after the other, also when more are pasted meanwhile. */
+  const attachingRef = useRef<Promise<void>>(Promise.resolve())
+  const jobRef = useRef(0)
+  /** The entry was deleted or discarded: files still being added have nowhere to go. */
+  const goneRef = useRef(false)
   const [recording, setRecording] = useState<RecordMode | null>(null)
   const [knownTags] = useState(() =>
     tagCounts((c.session?.list() ?? []).map((i) => (i.kind === 'entry' ? i.entry : i.summary))),
@@ -559,24 +563,59 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
     }
   }, [stored])
 
-  const addFiles = async (files: FileList | null) => {
-    if (!files?.length) return
+  /**
+   * Puts an attachment into the entry. If the editor was closed while the file was still being
+   * encrypted, it goes into the entry as it is stored now, or is dropped with a deleted entry.
+   */
+  const placeAttachment = async (att: Attachment) => {
+    if (!mountedRef.current && savedOnceRef.current && !goneRef.current) {
+      await c.flushEditors()
+      const now = session.entries.get(initial.id)
+      if (now) {
+        const updatedAt = new Date().toISOString()
+        await session.save({ ...now, attachments: [...now.attachments, att], updatedAt })
+        return
+      }
+      goneRef.current = true
+    }
+    if (goneRef.current) {
+      await session.releaseAttachment(att)
+      return
+    }
+    update({ attachments: [...draftRef.current.attachments, att] })
+    await save()
+  }
+
+  const addFiles = (files: File[]) => {
+    if (!files.length) return
     setError(null)
-    const list = [...files]
-    setEncrypting(list.map((f) => ({ name: f.name, done: 0, total: f.size })))
-    for (const [i, file] of list.entries()) {
-      try {
-        const att = await c.attachFile(file, (done, total) =>
-          setEncrypting((cur) => cur.map((x, j) => (j === i ? { ...x, done, total } : x))),
-        )
-        update({ attachments: [...draftRef.current.attachments, att] })
-        await save()
-      } catch (e) {
-        setError(`${file.name}: ${(e as Error).message}`)
+    const jobs = files.map((file) => ({ file, id: ++jobRef.current }))
+    setEncrypting((cur) => [
+      ...cur,
+      ...jobs.map(({ file, id }) => ({ id, name: file.name, done: 0, total: file.size })),
+    ])
+    const run = async () => {
+      for (const { file, id } of jobs) {
+        try {
+          if (goneRef.current || session.locked) return
+          const att = await c.attachFile(file, (done, total) =>
+            setEncrypting((cur) => cur.map((x) => (x.id === id ? { ...x, done, total } : x))),
+          )
+          await placeAttachment(att)
+        } catch (e) {
+          setError(`${file.name}: ${(e as Error).message}`)
+        } finally {
+          setEncrypting((cur) => cur.filter((x) => x.id !== id))
+        }
       }
     }
-    setEncrypting([])
+    attachingRef.current = attachingRef.current.then(run)
   }
+
+  const dragging = useIncomingFiles(editorRef, (files, folders) => {
+    addFiles(files)
+    if (folders) setError("Folders can't be added. Open the folder and drop the files instead.")
+  })
 
   /** A kept recording or photo: encrypted on the device and queued like any attachment. */
   const keepRecording = async (file: File) => {
@@ -596,18 +635,28 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
     if (!savedOnceRef.current) {
       drafts.delete(draft.id)
       dirtyRef.current = false
+      goneRef.current = true
       navigate({ name: 'day', date: draft.date }, true)
       return
     }
-    if (!confirm('Delete this entry and its attachments? This cannot be undone in the app.')) return
+    if (!confirmDelete()) return
+    goneRef.current = true
+    await save() // so Undo brings back the last words too
     dirtyRef.current = false
-    await savingRef.current
-    await session.remove(draft.id)
-    toast('Entry deleted')
+    deleteWithUndo(c, draft.id)
     navigate({ name: 'day', date: draft.date }, true)
   }
 
   const done = async () => {
+    // Files still being encrypted finish first (their progress is on screen).
+    setFinishing(true)
+    let waiting
+    do {
+      waiting = attachingRef.current
+      await waiting
+    } while (waiting !== attachingRef.current)
+    if (!mountedRef.current) return
+    setFinishing(false)
     await save()
     if (savedOnceRef.current) navigate({ name: 'entry', id: draft.id, edit: false }, true)
     else navigate({ name: 'day', date: draft.date }, true)
@@ -640,7 +689,14 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
   const mod = modKey()
 
   return (
-    <div className="editor">
+    <div className="editor" ref={editorRef}>
+      {dragging && (
+        <div className="drop-hint" aria-hidden="true">
+          <span>
+            <Icon name="paperclip" size={18} /> Drop to add to this entry
+          </span>
+        </div>
+      )}
       {!wide && <h1 className="sr-only">{state === 'new' ? 'New entry' : 'Edit entry'}</h1>}
       <PageBar
         inline={wide}
@@ -665,10 +721,11 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
             <button
               className="primary small"
               onClick={() => void done()}
+              disabled={finishing}
               data-tip={`Save and close (${mod}+Enter)`}
               data-tip-end=""
             >
-              Done
+              {finishing && encrypting.length ? 'Finishing…' : 'Done'}
             </button>
           </>
         }
@@ -847,7 +904,7 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
           onRemove={(a) => void removeAttachment(a)}
         />
         {encrypting.map((x) => (
-          <div key={x.name} className="encrypting">
+          <div key={x.id} className="encrypting">
             <span>Encrypting {x.name}…</span>
             <ProgressBar value={x.done} max={x.total} />
           </div>
@@ -897,7 +954,7 @@ function Editor({ initial, isDraft }: { initial: Entry; isDraft: boolean }) {
           multiple
           hidden
           onChange={(e) => {
-            void addFiles(e.target.files)
+            addFiles([...(e.target.files ?? [])])
             e.target.value = ''
           }}
         />
