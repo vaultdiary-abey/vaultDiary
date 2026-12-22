@@ -182,7 +182,7 @@ Decisions for B:
 - Fallback to the full-decrypt viewer (with its 200 MB warning) when: no service worker controls
   the page, it doesn't answer a ping, the header can't be read, or the player's requests never
   reach the worker (then streaming is off until the app reloads).
-- Diagnostics page `#/stream-test` (Settings → "Test video streaming on this device"), kept
+- Diagnostics page `#/stream-test` (Settings → About → "Test video streaming on this device"), kept
   after the prototype step: locked it plays a file from the device, unlocked an attachment
   from Drive, and reports whether requests went through the service worker.
 

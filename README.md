@@ -5,13 +5,15 @@ A private, end-to-end encrypted diary that runs entirely in your browser and sto
 
 - Phone-first installable web app (PWA), works offline, light and dark themes.
 - Entries in Markdown, any number per day, autosave, mood, attachments of any type and size.
+- Paste or drag photos and files straight into an entry; right-click or long-press an entry to edit,
+  copy, share, move or delete it (with Undo).
 - Photo, audio, video and PDF viewers (large videos stream: only the part being played is
   downloaded and decrypted); iPhone (HEIC) photos get a JPEG viewing copy so every browser
   can show them; record voice notes, videos and photos in the app;
   thumbnails on the timeline.
 - On-device search with filters, tags, writing streaks, a year heatmap and mood stats.
 - Entry templates (synced, encrypted), daily writing prompts, automatic titles.
-- "On this day", an optional evening writing nudge, a monthly backup reminder, and export to
+- "On this day", an optional evening writing nudge, a monthly reminder to make an encrypted copy, and export to
   Markdown (.zip) or PDF (print view).
 - Timeline, month calendar, conflict-safe sync between devices.
 - Unlock with a passphrase, a passkey (Face ID, Touch ID, Apple or Google passkeys) or, if you

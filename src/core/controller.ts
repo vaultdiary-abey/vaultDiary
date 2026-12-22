@@ -45,7 +45,6 @@ import {
   VAULT_FILE,
   type VaultLocation,
 } from '../drive/vaultFolder'
-import { ZipWriter } from '../lib/zip'
 import { blobSource, openContainer } from '../crypto/container'
 import { blobType } from '../media/kind'
 import { StreamHost, type OpenStream } from '../stream/host'
@@ -60,6 +59,12 @@ import {
   type DateRange,
   type MarkdownExportResult,
 } from './exporter'
+import {
+  buildEncryptedCopy,
+  planEncryptedCopy,
+  type CopyItem,
+  type CopyPlan,
+} from './encryptedCopy'
 import { LARGE_FILE } from '../media/kind'
 import { RecordingStore, type RecordingMeta } from '../media/recordingStore'
 import { ThumbnailJob } from '../media/thumbJob'
@@ -263,6 +268,8 @@ export class Controller extends Emitter {
     }
     document.addEventListener('visibilitychange', () => {
       this.checkIdle()
+      // A tab that goes away may never come back: carry out deletions now, not after the Undo time.
+      if (document.visibilityState === 'hidden') void this.finishDeletes()
       // Back in the foreground (iOS may have suspended requests in the background): carry on.
       if (document.visibilityState === 'visible' && this.online) this.kickAll()
     })
@@ -1003,6 +1010,46 @@ export class Controller extends Emitter {
     return () => this.flushers.delete(flush)
   }
 
+  /** Saves what open editors hold right now (before something else changes their entry). */
+  async flushEditors(): Promise<void> {
+    for (const flush of [...this.flushers]) await flush()
+  }
+
+  // ---------------------------------------------------------------- deleting, with Undo
+
+  static readonly UNDO_MS = 5000
+  private removalTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+  /**
+   * Takes the entry out of the diary at once, but deletes it (here and in Drive, where deletion
+   * is permanent) only after UNDO_MS, when the app is hidden, or on lock. Until then
+   * `undoDelete` brings back the very same entry; nothing stored has changed.
+   */
+  deleteEntry(id: string): void {
+    if (!this.session?.hold(id)) return
+    this.removalTimers.set(
+      id,
+      setTimeout(() => void this.finishDelete(id), Controller.UNDO_MS),
+    )
+  }
+
+  undoDelete(id: string): boolean {
+    clearTimeout(this.removalTimers.get(id))
+    this.removalTimers.delete(id)
+    return this.session?.unhold(id) ?? false
+  }
+
+  private async finishDelete(id: string): Promise<void> {
+    clearTimeout(this.removalTimers.get(id))
+    if (!this.removalTimers.delete(id)) return
+    await this.session?.removeHeld(id)
+  }
+
+  /** Carries out the deletions still waiting for their Undo time to pass. */
+  async finishDeletes(): Promise<void> {
+    for (const id of [...this.removalTimers.keys()]) await this.finishDelete(id)
+  }
+
   async lock(): Promise<void> {
     this.cancelAddPasskey()
     this.newWords = null
@@ -1019,6 +1066,7 @@ export class Controller extends Emitter {
           // keep locking
         }
       }
+      await this.finishDeletes().catch(() => {})
     }
     for (const u of this.unsubscribers) u()
     this.unsubscribers = []
@@ -1068,7 +1116,7 @@ export class Controller extends Emitter {
     void this.sync?.sync()
   }
 
-  // ---------------------------------------------------------------- attachments, backup
+  // ---------------------------------------------------------------- attachments, encrypted copy
 
   /** An attachment's encrypted container: from the upload queue if still here, else Drive. */
   async encryptedFile(
@@ -1259,50 +1307,39 @@ export class Controller extends Emitter {
     }
   }
 
-  async backup(onProgress: (done: number, total: number) => void): Promise<Blob> {
+  /**
+   * What an encrypted copy made now would hold: everything in Drive plus what is still waiting
+   * to upload from this device. `missing` lists attachments that only another device has.
+   */
+  async planEncryptedCopy(): Promise<CopyPlan> {
+    const session = this.session
+    if (!session) throw new Error('The vault is locked.')
     if (!this.auth.hasToken()) {
-      throw new Error('Connect to Google Drive to make a backup.')
+      throw new Error('Connect to Google Drive to make an encrypted copy.')
     }
     await this.sync?.sync()
-    const loc = await this.ensureLocation()
-    const groups: [string, string][] = [
-      ['', loc.rootId],
-      ['entries/', loc.entriesId],
-      ['files/', loc.filesId],
-    ]
-    const items: { path: string; id: string }[] = []
-    for (const [prefix, folder] of groups) {
-      for (const f of await this.drive.list(folder)) {
-        if (f.mimeType.endsWith('.folder')) continue
-        items.push({ path: `VaultDiary/${prefix}${f.name}`, id: f.id })
-      }
+    return planEncryptedCopy({
+      drive: this.drive,
+      db: this.db,
+      session,
+      location: await this.ensureLocation(),
+    })
+  }
+
+  async encryptedCopy(
+    plan: CopyPlan,
+    onProgress: (done: number, total: number) => void,
+  ): Promise<Blob> {
+    const fetchItem = async (item: CopyItem): Promise<Blob> => {
+      if (item.from === 'device') return item.data
+      return item.from === 'queue' ? this.encryptedFile(item.fileId) : this.drive.download(item.id)
     }
-    const zip = new ZipWriter()
-    let done = 0
-    // Downloads run up to four at once (fetched ahead), and go into the zip in order.
-    const pending: Promise<Blob>[] = []
-    let next = 0
-    const fetchAhead = () => {
-      while (next < items.length && pending.length < MAX_PARALLEL) {
-        const download = this.drive.download(items[next++].id)
-        download.catch(() => {}) // a failure is reported when its turn comes
-        pending.push(download)
-      }
-    }
-    for (const item of items) {
-      onProgress(done, items.length)
-      fetchAhead()
-      const blob = await pending.shift()!
-      await zip.add(item.path, blob)
-      done++
-    }
-    onProgress(done, items.length)
-    const blob = zip.finish()
+    const blob = await buildEncryptedCopy(plan, fetchItem, MAX_PARALLEL, onProgress)
     await this.noteBackupMade()
     return blob
   }
 
-  /** Remembers (encrypted, in settings.vds, synced) that a backup was just made. */
+  /** Remembers (encrypted, in settings.vds, synced) that a copy was just made. */
   private async noteBackupMade() {
     const session = this.session
     if (!session || session.locked) return

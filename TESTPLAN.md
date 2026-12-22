@@ -18,11 +18,11 @@ devices can show. Use a phone and a laptop. Tick each box.
 - [ ] Lock → **Use recovery words instead** says none were set up.
 - [ ] Write one entry: Today and Timeline show "Save your recovery words". **Later** hides it for
       three days. **Save now** → passphrase → 24 words; **Print** prints only the sheet.
-- [ ] Settings → Recovery words shows the date. **Replace recovery words**: the new words open the
+- [ ] Settings → Security and recovery words shows the date. **Replace recovery words**: the new words open the
       diary, the old ones don't.
 - [ ] Password manager (iPhone Safari): with the passphrase saved, the
       unlock screen fills in the passphrase, and nothing lands in any other box.
-- [ ] `vault.json` contains no readable diary data (check it in an encrypted backup zip).
+- [ ] `vault.json` contains no readable diary data (check it in an encrypted copy (.zip)).
 
 ## B. Writing
 
@@ -34,7 +34,7 @@ devices can show. Use a phone and a laptop. Tick each box.
 - [ ] Choose a mood; it shows on the card.
 - [ ] Delete an entry (confirm); it disappears here and from Drive's `entries/` after sync
       (deleted for good: hidden app data has no Drive trash).
-- [ ] Drive file names in `entries/` and `files/` are random ids only (check the backup zip).
+- [ ] Drive file names in `entries/` and `files/` are random ids only (check an encrypted copy).
 
 ## C. Attachments
 
@@ -60,7 +60,7 @@ devices can show. Use a phone and a laptop. Tick each box.
       each word). You must choose a new passphrase. The old passphrase no longer works; the new one
       does; the recovery words still work.
 - [ ] A wrong or mistyped recovery phrase shows a clear message (checksum / not this vault).
-- [ ] Settings → Change passphrase: wrong current passphrase is refused; afterwards the second
+- [ ] Settings → Security and recovery words → Change passphrase: wrong current passphrase is refused; afterwards the second
       device accepts the new passphrase after it syncs.
 
 ## F. Offline and two devices
@@ -75,10 +75,10 @@ devices can show. Use a phone and a laptop. Tick each box.
 - [ ] On a brand-new device, sign in: the timeline appears quickly (from `index.vdi`), then all
       entries download.
 
-## G. Settings, backup, hosting
+## G. Settings, encrypted copy, hosting
 
 - [ ] Storage used shows the Drive size and entry/file counts.
-- [ ] **Download encrypted backup** produces `VaultDiary-backup-YYYY-MM-DD.zip` with `vault.json`,
+- [ ] Settings → Copies and export → **Download encrypted copy** produces `VaultDiary-backup-YYYY-MM-DD.zip` with `vault.json`,
       `index.vdi`, `entries/`, `files/` — no readable text inside.
 - [ ] Light, dark and system themes all look right on phone and laptop.
 - [ ] The app installs as a PWA and opens offline.
@@ -88,7 +88,7 @@ devices can show. Use a phone and a laptop. Tick each box.
 
 ## P. Passkeys (Phase 2, milestone A)
 
-Use a real device for each row. "Add" = Settings → Passkeys → **Add passkey** → passphrase →
+Use a real device for each row. "Add" = Settings → Security and recovery words → **Add passkey** → passphrase →
 **Create passkey** (prompt 1) → name → **Confirm with passkey** (prompt 2).
 
 - [ ] **iPhone Safari** (iOS 18+): Add, save to Passwords/iCloud Keychain, Face ID twice. Default
@@ -183,7 +183,7 @@ Use a real device for each row. "Add" = Settings → Passkeys → **Add passkey*
 - [ ] **Prompt**: Today shows a prompt; **Another** changes it; tomorrow shows a different one.
       **Write about this** starts an entry quoting the prompt. **Hide prompts** hides it; Settings →
       Templates and prompts turns it back on.
-- [ ] **Templates**: Settings → Manage templates → New template (name, optional title, text, tags)
+- [ ] **Templates**: Settings → Writing and reminders → Manage templates → New template (name, optional title, text, tags)
       → Save. On Today, "Start from a template" lists it; tapping it starts an entry with that text
       and tags. Edit and delete a template.
 - [ ] **Two devices**: make a template on the phone, another on the laptop, both offline; bring both
@@ -193,23 +193,23 @@ Use a real device for each row. "Add" = Settings → Passkeys → **Add passkey*
       recover everything with no problems; an old Phase 1 copy reports `settings.vds` as one
       problem and recovers everything else.
 
-## X. On this day, nudge, backup reminder, export (Phase 3, milestone A)
+## X. On this day, nudge, encrypted copy reminder, export (Phase 3, milestone A)
 
 - [ ] **On this day**: write an entry dated exactly one year ago today (Today → ‹ … or + New entry
       and change the date) and one two years ago. Today shows an "On this day" card with both,
       newest year first; tapping one opens it. With no such entries the card is not shown.
-- [ ] **Nudge**: Settings → This device → "Remind me to write" is on at 20:00. Set it to a time a
+- [ ] **Nudge**: Settings → Writing and reminders → "Remind me to write" is on at 20:00. Set it to a time a
       few minutes ago. With no entry today, Today shows "No entry yet today" (green). **Not
       today** hides it until tomorrow. Write an entry: it doesn't come back. Turn the setting off:
       it never shows. No notification permission is ever asked.
-- [ ] **Backup reminder**: on a vault created more than 30 days ago that has never been backed
-      up (or whose last backup is older than 30 days), Today and Settings show "Back up now".
-      Tap it on the iPhone: the backup .zip downloads (Files → Downloads) and the banner goes
-      away. Settings → Backup shows "Last encrypted backup: <today>". On the laptop, after a sync,
+- [ ] **Encrypted copy reminder**: on a vault created more than 30 days ago that has never been backed
+      up (or whose last backup is older than 30 days), Today and Settings show "Make a copy".
+      Tap it on the iPhone: the .zip downloads (Files → Downloads) and the banner goes
+      away. Settings → Copies and export shows "Last encrypted copy: <today>". On the laptop, after a sync,
       the reminder is gone there too.
-- [ ] After reopening the installed iPhone app (Google sign-in expired), **Back up now** asks
+- [ ] After reopening the installed iPhone app (Google sign-in expired), **Make a copy** asks
       for Google sign-in first, then downloads.
-- [ ] **Export, Markdown**: Settings → Export → This month → Markdown → **Export…**. A warning
+- [ ] **Export, Markdown**: Settings → Copies and export → This month → Markdown → **Export…**. A warning
       says the files will NOT be encrypted. A wrong passphrase is refused. With the right one
       (or **Confirm with passkey** → Face ID) a `VaultDiary-export-….zip` downloads. Open it:
       `entries/<date>/<title>-<id>.md` files you can read, attachments in `files/` open.
@@ -224,9 +224,9 @@ Use a real device for each row. "Add" = Settings → Passkeys → **Add passkey*
 ## V. Streaming playback (Phase 3, milestone B)
 
 Use a long video (several minutes; ideally one over 1 GB from the laptop) attached to an entry
-and fully uploaded (Settings → Sync shows nothing waiting).
+and fully uploaded (Settings shows nothing waiting).
 
-- [ ] **Diagnostics**: Settings → "Test video streaming on this device". Locked or unlocked,
+- [ ] **Diagnostics**: Settings → About → "Test video streaming on this device". Locked or unlocked,
       pick a video from the device → "Streaming works"; **Middle** and **Last 5 s** report
       "ok". Unlocked, pick one of the diary's videos from the list → the same. Do this in
       iPhone Safari, the installed iPhone app and laptop Chrome; screenshot the Report.
@@ -254,7 +254,7 @@ and fully uploaded (Settings → Sync shows nothing waiting).
       says so). **Download** saves the original `.HEIC` (same size as on the iPhone). The
       timeline thumbnail shows too.
 - [ ] **iPhone**: the same photo opens as the original (no "viewing copy" note).
-- [ ] **Older photos**: on the laptop, Settings → "Photos from iPhone (HEIC)" says this browser
+- [ ] **Older photos**: on the laptop, Settings → Storage → "Photos from iPhone (HEIC)" says this browser
       can't make viewing copies. On the iPhone, the same card says "N HEIC photos without a
       viewing copy" → **Make viewing copies for older photos** → progress, then "Every HEIC
       photo has a viewing copy". Try **Stop** halfway and start again: it continues. Afterwards
@@ -264,7 +264,7 @@ and fully uploaded (Settings → Sync shows nothing waiting).
 - [ ] **Video**: on a Windows/Linux laptop (or Firefox), open a video recorded on the iPhone
       (HEVC unless "Most Compatible"). It says in plain words that this browser can't play HEVC
       and offers **Download**. On the iPhone and on a Mac it plays.
-- [ ] **Export / recovery**: Settings → Export → Markdown includes `IMG_…-view.jpg` next to
+- [ ] **Export / recovery**: Settings → Copies and export → Markdown includes `IMG_…-view.jpg` next to
       `IMG_….HEIC`. The PDF export on the laptop prints the photo. A backup recovered with
       recovery.html and with recover.py contains both files; the entry's `.md` links "Viewing
       copy (JPEG)".
@@ -281,7 +281,7 @@ and fully uploaded (Settings → Sync shows nothing waiting).
 - [ ] **Tap the chip**: Use current location / Search a city ("paris, fr") / Type a custom name
       (with and without coordinates) / Remove location. The entry's date never changes.
 - [ ] **Saved places**: on an entry with coordinates, "Save this place" → "Home". The next new
-      entry at home is labelled "Home". Settings → Places: rename, change the distance, delete
+      entry at home is labelled "Home". Settings → Writing and reminders → Places: rename, change the distance, delete
       (old entries keep "Home").
 - [ ] **Deny**: on a second device or after resetting Safari's website settings, choose **Don't
       Allow**. The entry stays without a location and the app doesn't ask again. Settings →
@@ -304,10 +304,32 @@ and fully uploaded (Settings → Sync shows nothing waiting).
 - [ ] Search or filter (also 📍 Places): the vine joins only the shown entries; the line above
       still counts all entries.
 - [ ] Light/dark, every colour, dotted background on and off: the plant looks the same.
-- [ ] Settings → This device → untick "Timeline plant": the Timeline looks exactly as before.
+- [ ] Settings → Appearance → untick "Timeline plant": the Timeline looks exactly as before.
 - [ ] Print the Timeline page (Share → Print): no plant.
 - [ ] Laptop at full width: the plant sits in the margin; cards keep their width.
 - [ ] Scroll a long Timeline fast (Show older entries several times): smooth.
+
+## Y. Paste, drop, entry menu, Settings pages
+
+- [ ] **Paste** (Mac and Windows, Chrome and Safari): in an open entry, paste a screenshot, a photo
+      copied from Photos, a PDF copied in Finder/Explorer, and a table copied from Excel. The first
+      three become attachments; Excel gives text only. Text from a web page arrives without
+      formatting.
+- [ ] **Drop**: drag two photos and a folder from the desktop onto an open entry. "Drop to add to
+      this entry" shows; the photos are added, the folder is refused in plain words. Dropping a file
+      while no entry is being edited does nothing (the app stays open and unlocked).
+- [ ] **Large file**: paste or drop a long video, press **Done** straight away: it says
+      "Finishing…", then the entry has the video.
+- [ ] **Entry menu**: right-click an entry (computer) and long-press one (iPhone Safari, installed
+      iPhone app, Android Chrome) in Today, Timeline, search results and a calendar day. Try every
+      action. Lifting the finger must not open the entry; scrolling must not open the menu.
+- [ ] **Undo**: delete an entry, tap **Undo** within 5 seconds: it is back, also on the other
+      device. Delete one without Undo: it is gone on the other device after a sync.
+- [ ] **Incomplete copy**: add a photo on the phone while its uploads can't finish (e.g. close the
+      app right away), then make an encrypted copy on the laptop: it lists the photo and its size
+      first. Open the phone until it is uploaded, **Check again**: the copy is made.
+- [ ] **Settings**: on a phone each row opens its own page and Back returns; on a computer the pages
+      are listed on the left.
 
 ## U. App updates
 
@@ -321,7 +343,7 @@ and fully uploaded (Settings → Sync shows nothing waiting).
        PDF, one empty file, one file larger than 4 MiB, one file with a non-English name
        (e.g. `résumé 2026.pdf`), and entries with emoji and Markdown.
 2. [ ] Wait until the badge says **Synced** and the upload list is empty.
-3. [ ] Download `recovery.html` from Settings. Make an encrypted backup zip too.
+3. [ ] Download `recovery.html` from Settings. Make an encrypted copy too.
 4. [ ] **Clear the browser data** for the site (Settings → Privacy → Site data, or DevTools →
        Application → Clear storage). Reopening the site should show the Welcome screen.
 5. [ ] (The vault is in Drive's hidden app data folder, so it can't be downloaded from

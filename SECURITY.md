@@ -91,7 +91,7 @@ nothing is fetched.
 
 - A new entry for today asks the browser's Geolocation API for the position once (after a
   one-sentence explanation the first time). Past dates and existing entries are never located
-  automatically. "Add location to new entries" (Settings → Location, synced) turns it off.
+  automatically. "Add location to new entries" (Settings → Writing and reminders, synced) turns it off.
 - The position is turned into a name **on the device**: saved places first, then the nearest
   city in a GeoNames city list (cities with 1,000+ people, CC BY 4.0) that ships with the app
   (`src/location/cities.txt`, built by `scripts/build-cities.mjs`). It is fetched from the app's
@@ -129,9 +129,9 @@ device". Search terms are never sent anywhere.
 
 ## Reminders and export
 
-- "On this day", the writing nudge and the backup reminder are worked out on the device from
+- "On this day", the writing nudge and the encrypted copy reminder are worked out on the device from
   the unlocked diary. The nudge time is a per-device preference (localStorage). The date of the
-  last encrypted backup is stored encrypted in `settings.vds` so every device knows it. Nothing
+  last encrypted copy is stored encrypted in `settings.vds` so every device knows it. Nothing
   is sent anywhere and no notifications are used.
 - **Export writes plaintext.** Markdown export (.zip) and the PDF print view decrypt entries and
   attachments for the chosen dates. The app warns first and asks again for the passphrase or a

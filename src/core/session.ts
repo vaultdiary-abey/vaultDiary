@@ -31,6 +31,8 @@ export class VaultSession extends Emitter {
   /** From index.vdi, for entries this device hasn't downloaded yet. */
   readonly summaries = new Map<string, EntrySummary>()
   readonly problems: string[] = []
+  /** Deleted entries that can still be undone: out of the diary, unchanged in storage. */
+  private readonly held = new Map<string, Entry>()
   /** Decrypted settings.vds (templates, prompts switch). */
   settings: Settings = defaultSettings()
   /** Set by the app so local changes trigger a sync soon after. */
@@ -107,6 +109,7 @@ export class VaultSession extends Emitter {
   lock(): void {
     this.mk = null
     this.entries.clear()
+    this.held.clear()
     this.summaries.clear()
     this.emit()
   }
@@ -133,7 +136,9 @@ export class VaultSession extends Emitter {
 
   setSummaries(list: EntrySummary[]): void {
     this.summaries.clear()
-    for (const s of list) if (!this.entries.has(s.id)) this.summaries.set(s.id, s)
+    for (const s of list) {
+      if (!this.entries.has(s.id) && !this.held.has(s.id)) this.summaries.set(s.id, s)
+    }
     this.emit()
   }
 
@@ -178,13 +183,43 @@ export class VaultSession extends Emitter {
       await this.db.entries.put(next)
     })
     this.entries.set(entry.id, entry)
+    this.held.delete(entry.id)
     this.summaries.delete(entry.id)
     this.emit()
     this.onLocalChange()
   }
 
-  async remove(id: string): Promise<void> {
+  /** First half of a deletion with Undo: hides the entry without touching storage. */
+  hold(id: string): boolean {
     const entry = this.entries.get(id)
+    if (!entry) return false
+    this.held.set(id, entry)
+    this.entries.delete(id)
+    this.emit()
+    return true
+  }
+
+  /** Undo: the held entry is back as it was. False if it is gone (deleted on another device). */
+  unhold(id: string): boolean {
+    const entry = this.held.get(id)
+    if (!entry) return this.entries.has(id)
+    this.held.delete(id)
+    this.entries.set(id, entry)
+    this.emit()
+    return true
+  }
+
+  /**
+   * Second half: really deletes it. If another device's newer version arrived meanwhile, that
+   * version is kept (as sync does for an entry deleted here and edited elsewhere).
+   */
+  async removeHeld(id: string): Promise<void> {
+    if (!this.held.has(id)) return
+    await this.remove(id)
+  }
+
+  async remove(id: string): Promise<void> {
+    const entry = this.held.get(id) ?? this.entries.get(id)
     await this.db.transaction('rw', this.db.entries, async () => {
       const rec = await this.db.entries.get(id)
       if (!rec) return
@@ -194,6 +229,7 @@ export class VaultSession extends Emitter {
       else await this.db.entries.put({ ...rec, rev: rec.rev + 1, dirty: 1, deleted: 1 })
     })
     this.entries.delete(id)
+    this.held.delete(id)
     this.summaries.delete(id)
     if (entry) for (const a of entry.attachments) await this.releaseAttachment(a)
     this.emit()
@@ -201,7 +237,7 @@ export class VaultSession extends Emitter {
   }
 
   isReferenced(fileId: string): boolean {
-    for (const e of this.entries.values()) {
+    for (const e of [...this.entries.values(), ...this.held.values()]) {
       if (e.attachments.some((a) => a.fileId === fileId || derivedFileIds(a).includes(fileId))) {
         return true
       }
@@ -323,12 +359,14 @@ export class VaultSession extends Emitter {
 
   applyRemote(entry: Entry): void {
     this.entries.set(entry.id, entry)
+    this.held.delete(entry.id)
     this.summaries.delete(entry.id)
     this.emit()
   }
 
   forget(id: string): void {
     this.entries.delete(id)
+    this.held.delete(id)
     this.summaries.delete(id)
     this.emit()
   }

@@ -1,13 +1,15 @@
-// Today-view extras: "On this day", the evening writing nudge and the backup reminder.
+// Today-view extras: "On this day", the evening writing nudge and the encrypted copy reminder.
 import { useEffect, useState } from 'react'
 import { getNudgeDismissedOn, getNudgeTime, setNudgeDismissedOn } from '../core/prefs'
 import { today } from '../lib/dates'
+import { formatBytes } from '../lib/download'
 import { localDate } from '../model/entry'
 import { backupOverdue, daysSince, onThisDay, shouldNudge } from '../model/reminders'
 import { Banner, ErrorNote, ProgressBar, Spinner } from './components'
 import { Icon } from './icons'
 import { useController } from './controllerContext'
-import { useBackup, useLastBackup } from './useBackup'
+import { MissingFilesSheet } from './MissingFilesSheet'
+import { useBackup, useLastBackup, type CopyProgress } from './useBackup'
 import { itemData } from './itemData'
 import { href } from './router'
 
@@ -90,10 +92,12 @@ export function WritingNudge({ hasEntryToday }: { hasEntryToday: boolean }) {
   )
 }
 
-export function BackupProgress({ progress }: { progress: { done: number; total: number } }) {
+export function BackupProgress({ progress }: { progress: CopyProgress }) {
   return (
     <div>
-      <Spinner label={`Downloading ${progress.done} of ${progress.total} files…`} />
+      <Spinner
+        label={`Downloading ${progress.done} of ${progress.total} files (${formatBytes(progress.bytes)} in all)…`}
+      />
       <ProgressBar value={progress.done} max={progress.total} />
     </div>
   )
@@ -102,18 +106,20 @@ export function BackupProgress({ progress }: { progress: { done: number; total: 
 /** Hidden for the rest of this visit after "Later". */
 let backupLater = false
 
-/** "Back up now" banner when the last encrypted backup is more than 30 days old. */
+/** "Make a copy" banner when the last encrypted copy is more than 30 days old. */
 export function BackupReminder() {
   const c = useController()
   const now = useNow()
   const last = useLastBackup()
   const [later, setLater] = useState(backupLater)
-  const { progress, error, setError, run } = useBackup()
+  const { checking, progress, incomplete, cancel, error, setError, run, save } = useBackup()
   // Until the first sync of this visit, settings.vds (with the date of a backup made on another
   // device) may not have arrived yet; don't nag on stale information.
   const settled = c.settingsSettled
+  const busy = checking || !!progress
   if (
-    !progress &&
+    !busy &&
+    !incomplete &&
     !error &&
     (later ||
       !settled ||
@@ -126,7 +132,7 @@ export function BackupReminder() {
       icon="download"
       className="banner-backup"
       onDismiss={
-        progress
+        busy
           ? undefined
           : () => {
               backupLater = true
@@ -135,21 +141,32 @@ export function BackupReminder() {
       }
       dismissLabel="Later"
       actions={
-        progress ? undefined : (
+        busy ? undefined : (
           <button className="primary small" onClick={() => void run()} disabled={!c.online}>
-            Back up now
+            Make a copy
           </button>
         )
       }
     >
+      {incomplete && (
+        <MissingFilesSheet
+          plan={incomplete}
+          checking={checking}
+          onCheckAgain={() => void run()}
+          onContinue={() => void save(incomplete)}
+          onCancel={cancel}
+        />
+      )}
       {progress ? (
         <BackupProgress progress={progress} />
+      ) : checking ? (
+        <Spinner label="Checking Google Drive…" />
       ) : (
         <>
           {last
-            ? `Your last encrypted backup was ${daysSince(last, now)} days ago.`
-            : "You haven't made an encrypted backup yet."}{' '}
-          Keep a copy outside Google Drive.
+            ? `Your last encrypted copy was ${daysSince(last, now)} days ago.`
+            : "You haven't made an encrypted copy yet."}{' '}
+          Keep one outside Google Drive.
         </>
       )}
       <ErrorNote message={error} onClose={() => setError(null)} />

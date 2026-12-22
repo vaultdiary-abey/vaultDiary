@@ -41,15 +41,15 @@ export function RecoverySheet({ words }: { words: string[] }) {
       <h2>If the app is ever gone</h2>
       <ol>
         <li>
-          Use an encrypted backup made in the app: Settings → Backup and recovery → Download
-          encrypted backup (.zip). Make one now and then and keep it somewhere safe. Your diary is
-          stored in a hidden, private area of your Google Drive that only Vault Diary can use, so it
-          can't be downloaded from drive.google.com.
+          Use an encrypted copy made in the app: Settings → Copies and export → Download encrypted
+          copy (.zip). Make one now and then and keep it somewhere safe. Your diary is stored in a
+          hidden, private area of your Google Drive that only Vault Diary can use, so it can't be
+          downloaded from drive.google.com.
         </li>
         <li>
           Open <strong>recovery.html</strong> (offline recovery tool from the app's Settings, or
-          from the project's <em>recovery</em> folder) in any browser, pick the backup and enter
-          these words. Or run <em>recover.py</em>.
+          from the project's <em>recovery</em> folder) in any browser, pick the copy and enter these
+          words. Or run <em>recover.py</em>.
         </li>
       </ol>
     </div>,

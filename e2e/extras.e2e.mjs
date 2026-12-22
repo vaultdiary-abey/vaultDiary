@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import { createDiary, saveRecoveryWords } from './setup.mjs'
+import { createDiary, openSettings, saveRecoveryWords } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -136,20 +136,20 @@ await page.getByRole('heading', { name: 'Today' }).waitFor()
 const reminder = page.locator('.banner-backup')
 await reminder.waitFor()
 assert(
-  (await reminder.innerText()).includes("haven't made an encrypted backup"),
+  (await reminder.innerText()).includes("haven't made an encrypted copy"),
   'a vault without a backup for over 30 days shows the reminder',
 )
 await page.screenshot({ path: `${SHOTS}/p3a2-backup-reminder.png`, fullPage: true })
 const [backup] = await Promise.all([
   page.waitForEvent('download'),
-  reminder.getByRole('button', { name: 'Back up now' }).click(),
+  reminder.getByRole('button', { name: 'Make a copy' }).click(),
 ])
-assert(/^VaultDiary-backup-.*\.zip$/.test(backup.suggestedFilename()), 'Back up now downloads')
+assert(/^VaultDiary-backup-.*\.zip$/.test(backup.suggestedFilename()), 'Make a copy downloads')
 await reminder.waitFor({ state: 'detached' })
 assert(true, 'and the reminder goes away')
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Copies')
 assert(
-  (await page.getByTestId('last-backup').innerText()).startsWith('Last encrypted backup:'),
+  (await page.getByTestId('last-backup').innerText()).startsWith('Last encrypted copy:'),
   'Settings shows the date of the last backup',
 )
 assert(!(await page.locator('.banner-backup').count()), 'no reminder in Settings either')
@@ -234,7 +234,7 @@ assert(!(await page.locator('.print-toolbar').isVisible()), 'the toolbar is not 
 await page.screenshot({ path: `${SHOTS}/p3a3-print.png`, fullPage: true })
 await page.emulateMedia({ media: 'screen' })
 await page.getByRole('button', { name: 'Close', exact: true }).click()
-await page.getByRole('heading', { name: 'Settings' }).waitFor()
+await page.getByRole('heading', { name: 'Copies and export' }).waitFor()
 assert(true, 'Close returns to Settings')
 
 console.log('Export needs a fresh confirmation each time')

@@ -1,5 +1,16 @@
 import { useSyncExternalStore } from 'react'
 
+/** Pages of Settings; without one, the overview (Google Drive, the list of pages, Remove). */
+export const SETTINGS_PAGES = [
+  'security',
+  'writing',
+  'appearance',
+  'storage',
+  'copies',
+  'about',
+] as const
+export type SettingsPage = (typeof SETTINGS_PAGES)[number]
+
 export type Route =
   | { name: 'day'; date: string | null }
   | { name: 'entry'; id: string; edit: boolean }
@@ -12,7 +23,7 @@ export type Route =
    *  entries (its own page on narrow screens, the right pane on desktop, where `entry` can also
    *  be open). Old #/calendar and #/insights/<year> links still land here. */
   | { name: 'insights'; month: string | null; day?: string | null; entry?: string | null }
-  | { name: 'settings' }
+  | { name: 'settings'; page?: SettingsPage | null }
   /** Diagnostics: does streaming playback work in this browser? Works locked or unlocked. */
   | { name: 'streamtest' }
 
@@ -70,7 +81,7 @@ export function parseRoute(hash: string): Route {
       return { name: 'insights', month: null, day: null }
     }
     case 'settings':
-      return { name: 'settings' }
+      return { name: 'settings', page: SETTINGS_PAGES.find((p) => p === a) ?? null }
     case 'stream-test':
       return { name: 'streamtest' }
     default:
@@ -101,7 +112,7 @@ export function href(route: Route): string {
       if (route.day) return `#/insights/${route.day}${route.entry ? `/${route.entry}` : ''}`
       return route.month ? `#/insights/${route.month}` : '#/insights'
     case 'settings':
-      return '#/settings'
+      return route.page ? `#/settings/${route.page}` : '#/settings'
     case 'streamtest':
       return '#/stream-test'
   }

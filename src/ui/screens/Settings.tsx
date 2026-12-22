@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type MouseEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { StorageReport } from '../../core/controller'
 import {
   AUTO_LOCK_CHOICES,
@@ -24,14 +24,24 @@ import {
 } from '../../core/prefs'
 import { passphraseProblem } from '../../crypto/vault'
 import { formatBytes } from '../../lib/download'
-import { Card, ErrorNote, PageBar, PassphraseInput, PassphraseUser, Spinner } from '../components'
+import {
+  Card,
+  ErrorNote,
+  IconButton,
+  PageBar,
+  PassphraseInput,
+  PassphraseUser,
+  Spinner,
+} from '../components'
 import { Icon, type IconName } from '../icons'
 import { useController } from '../controllerContext'
 import { liveTemplates, setAddLocation, setShowPrompts } from '../../model/settings'
 import { geolocationAvailable } from '../../location/locate'
 import { IPHONE_LOCATION_HELP } from '../Location'
 import { Places } from './Places'
-import { href } from '../router'
+import { href, SETTINGS_PAGES, type SettingsPage } from '../router'
+import { useWide } from '../useMedia'
+import { MissingFilesSheet } from '../MissingFilesSheet'
 import { Passkeys } from './Passkeys'
 import { ExportCard } from './Export'
 import { ViewCopies } from './ViewCopies'
@@ -40,135 +50,151 @@ import { RecoveryWordsCard, WordsFirst } from '../RecoveryWords'
 import { useBackup, useLastBackup } from '../useBackup'
 import { UploadsList } from './UploadsList'
 
-function Preferences() {
-  const [minutes, setMinutes] = useState(getAutoLockMinutes)
+function Appearance() {
   const [theme, setThemeState] = useState<Theme>(getTheme)
   const [accent, setAccentState] = useState<Accent>(getAccent)
   const [dots, setDotsState] = useState(getDots)
   const [plant, setPlantState] = useState(getTimelinePlant)
+  return (
+    <Card>
+      <h2>Look and colours</h2>
+      <p className="hint card-intro">Only on this device.</p>
+      <div className="field setting">
+        <label htmlFor="theme">Theme</label>
+        <select
+          id="theme"
+          value={theme}
+          onChange={(e) => {
+            const t = e.target.value as Theme
+            setThemeState(t)
+            setTheme(t)
+          }}
+        >
+          <option value="system">Match system</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+      <fieldset className="field accent-picker">
+        <legend>Colour</legend>
+        <div className="swatches">
+          {ACCENTS.map((a) => (
+            <label key={a.id} className="swatch" data-accent-swatch={a.id}>
+              <input
+                type="radio"
+                name="accent"
+                value={a.id}
+                checked={accent === a.id}
+                onChange={() => {
+                  setAccentState(a.id)
+                  setAccent(a.id)
+                }}
+              />
+              <span className="swatch-dot" aria-hidden="true" />
+              <span className="swatch-label">{a.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="field">
+        <label className="check switch">
+          <input
+            type="checkbox"
+            checked={dots}
+            onChange={(e) => {
+              setDotsState(e.target.checked)
+              setDots(e.target.checked)
+            }}
+          />{' '}
+          Dotted background
+        </label>
+      </div>
+      <div className="field">
+        <label className="check switch">
+          <input
+            type="checkbox"
+            checked={plant}
+            onChange={(e) => {
+              setPlantState(e.target.checked)
+              setTimelinePlant(e.target.checked)
+            }}
+          />{' '}
+          Timeline plant
+        </label>
+        <p className="hint">
+          A pothos that grows along the Timeline as you write. Decoration only; nothing is stored.
+        </p>
+      </div>
+    </Card>
+  )
+}
+
+function Locking() {
+  const [minutes, setMinutes] = useState(getAutoLockMinutes)
+  return (
+    <Card>
+      <h2>Locking</h2>
+      <div className="field setting">
+        <label htmlFor="autolock">Lock after being idle for</label>
+        <select
+          id="autolock"
+          value={minutes}
+          onChange={(e) => {
+            const n = Number(e.target.value)
+            setMinutes(n)
+            setAutoLockMinutes(n)
+          }}
+        >
+          {AUTO_LOCK_CHOICES.map((n) => (
+            <option key={n} value={n}>
+              {n} {n === 1 ? 'minute' : 'minutes'}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="hint">Only on this device.</p>
+    </Card>
+  )
+}
+
+function WritingReminder() {
+  const c = useController()
   const [nudge, setNudge] = useState(getNudgeTime)
   const [lastNudgeTime, setLastNudgeTime] = useState(nudge === 'off' ? DEFAULT_NUDGE_TIME : nudge)
+  if (c.readOnly) return null
   const changeNudge = (value: string) => {
     setNudge(value)
     setNudgeTime(value)
     if (value !== 'off') setLastNudgeTime(value)
   }
   return (
-    <>
-      <Card id="set-appearance">
-        <h2>Appearance</h2>
-        <p className="hint card-intro">Only on this device.</p>
-        <div className="field setting">
-          <label htmlFor="theme">Theme</label>
-          <select
-            id="theme"
-            value={theme}
-            onChange={(e) => {
-              const t = e.target.value as Theme
-              setThemeState(t)
-              setTheme(t)
-            }}
-          >
-            <option value="system">Match system</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </div>
-        <fieldset className="field accent-picker">
-          <legend>Colour</legend>
-          <div className="swatches">
-            {ACCENTS.map((a) => (
-              <label key={a.id} className="swatch" data-accent-swatch={a.id}>
-                <input
-                  type="radio"
-                  name="accent"
-                  value={a.id}
-                  checked={accent === a.id}
-                  onChange={() => {
-                    setAccentState(a.id)
-                    setAccent(a.id)
-                  }}
-                />
-                <span className="swatch-dot" aria-hidden="true" />
-                <span className="swatch-label">{a.label}</span>
-              </label>
-            ))}
+    <Card>
+      <h2>Writing reminder</h2>
+      <div className="field">
+        <label className="check switch">
+          <input
+            type="checkbox"
+            checked={nudge !== 'off'}
+            onChange={(e) => changeNudge(e.target.checked ? lastNudgeTime : 'off')}
+          />{' '}
+          Remind me to write when I open the app
+        </label>
+        {nudge !== 'off' && (
+          <div className="setting sub-setting">
+            <label htmlFor="nudgetime">If there's no entry yet after</label>
+            <input
+              id="nudgetime"
+              type="time"
+              value={nudge}
+              onChange={(e) => e.target.value && changeNudge(e.target.value)}
+            />
           </div>
-        </fieldset>
-        <div className="field">
-          <label className="check switch">
-            <input
-              type="checkbox"
-              checked={dots}
-              onChange={(e) => {
-                setDotsState(e.target.checked)
-                setDots(e.target.checked)
-              }}
-            />{' '}
-            Dotted background
-          </label>
-        </div>
-        <div className="field">
-          <label className="check switch">
-            <input
-              type="checkbox"
-              checked={plant}
-              onChange={(e) => {
-                setPlantState(e.target.checked)
-                setTimelinePlant(e.target.checked)
-              }}
-            />{' '}
-            Timeline plant
-          </label>
-          <p className="hint">
-            A pothos that grows along the Timeline as you write. Decoration only; nothing is stored.
-          </p>
-        </div>
-      </Card>
-      <Card id="set-device">
-        <h2>This device</h2>
-        <div className="field setting">
-          <label htmlFor="autolock">Lock after being idle for</label>
-          <select
-            id="autolock"
-            value={minutes}
-            onChange={(e) => {
-              const n = Number(e.target.value)
-              setMinutes(n)
-              setAutoLockMinutes(n)
-            }}
-          >
-            {AUTO_LOCK_CHOICES.map((n) => (
-              <option key={n} value={n}>
-                {n} {n === 1 ? 'minute' : 'minutes'}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label className="check switch">
-            <input
-              type="checkbox"
-              checked={nudge !== 'off'}
-              onChange={(e) => changeNudge(e.target.checked ? lastNudgeTime : 'off')}
-            />{' '}
-            Remind me to write when I open the app
-          </label>
-          {nudge !== 'off' && (
-            <div className="setting sub-setting">
-              <label htmlFor="nudgetime">If there's no entry yet after</label>
-              <input
-                id="nudgetime"
-                type="time"
-                value={nudge}
-                onChange={(e) => e.target.value && changeNudge(e.target.value)}
-              />
-            </div>
-          )}
-          <p className="hint">A gentle banner on the Today view. No notifications are sent.</p>
-        </div>
-      </Card>
-    </>
+        )}
+        <p className="hint">
+          A gentle banner on the Today view. No notifications are sent. Only on this device.
+        </p>
+      </div>
+    </Card>
   )
 }
 
@@ -202,7 +228,7 @@ function ChangePassphrase() {
   }
 
   return (
-    <Card id="set-passphrase">
+    <Card>
       <h2>Change passphrase</h2>
       <p className="muted small">
         Only the key wrapper in vault.json changes; your entries are not re-encrypted. Your passkeys
@@ -272,8 +298,8 @@ function Storage() {
     }
   }
   return (
-    <Card id="set-storage">
-      <h2>Storage</h2>
+    <Card>
+      <h2>Storage used</h2>
       {report && (
         <dl className="facts">
           <dt>Vault in Google Drive</dt>
@@ -309,30 +335,40 @@ function Storage() {
   )
 }
 
-function Backup() {
+function EncryptedCopy() {
   const c = useController()
-  const { progress, error, setError, run } = useBackup()
+  const { checking, progress, incomplete, cancel, error, setError, run, save } = useBackup()
   const last = useLastBackup()
   return (
-    <Card id="set-backup">
-      <h2 id="backup">Backup and recovery</h2>
+    <Card>
+      <h2>Encrypted copy</h2>
       <p className="muted small">
-        The backup is a zip of your whole vault exactly as stored in Drive — still encrypted,
-        including vault.json. Open it later with the recovery tool, your passphrase or recovery
-        words. Google Drive doesn't show Vault Diary's files, so this backup is how you keep your
-        own copy.
+        One .zip with your whole diary, still encrypted. Google Drive doesn't show Vault Diary's
+        files, so this is how you keep a copy of your own. Open it with the recovery tool below and
+        your passphrase or recovery words.
       </p>
       <p className="small" data-testid="last-backup">
         {last
-          ? `Last encrypted backup: ${new Date(last).toLocaleDateString(undefined, { dateStyle: 'medium' })}`
-          : 'No encrypted backup made yet.'}
+          ? `Last encrypted copy: ${new Date(last).toLocaleDateString(undefined, { dateStyle: 'medium' })}`
+          : 'No encrypted copy made yet.'}
       </p>
       {progress ? (
         <BackupProgress progress={progress} />
+      ) : checking && !incomplete ? (
+        <Spinner label="Checking Google Drive…" />
       ) : (
         <button className="primary" onClick={() => void run()} disabled={!c.online}>
-          Download encrypted backup (.zip)
+          Download encrypted copy (.zip)
         </button>
+      )}
+      {incomplete && (
+        <MissingFilesSheet
+          plan={incomplete}
+          checking={checking}
+          onCheckAgain={() => void run()}
+          onContinue={() => void save(incomplete)}
+          onCancel={cancel}
+        />
       )}
       <ErrorNote message={error} onClose={() => setError(null)} />
       <p>
@@ -350,7 +386,7 @@ function Writing() {
   if (!session || c.readOnly) return null
   const n = liveTemplates(session.settings).length
   return (
-    <Card id="set-writing">
+    <Card>
       <h2>Templates and prompts</h2>
       <p className="small">
         {n ? `${n} template${n === 1 ? '' : 's'}.` : 'No templates yet.'}{' '}
@@ -386,7 +422,7 @@ function LocationSettings() {
   if (!session || c.readOnly) return null
   const on = session.settings.addLocation.value
   return (
-    <Card id="set-location">
+    <Card>
       <h2>Location</h2>
       <label className="check switch">
         <input
@@ -428,8 +464,8 @@ function LocationSettings() {
 
 function About() {
   return (
-    <Card id="set-about">
-      <h2>About</h2>
+    <Card>
+      <h2>About Vault Diary</h2>
       <p className="small">
         Vault Diary · format VDV1 · no analytics, no trackers. Everything is encrypted on your
         device before it reaches Google Drive.
@@ -461,8 +497,8 @@ function SyncDetails() {
   const s = c.sync?.status
   if (!s) return null
   return (
-    <Card id="set-sync">
-      <h2>Sync</h2>
+    <Card>
+      <h2>Google Drive</h2>
       <dl className="facts">
         <dt>Google account</dt>
         <dd>{c.account?.email ?? 'Unknown'}</dd>
@@ -516,7 +552,7 @@ function DangerZone() {
     await c.forgetDevice()
   }
   return (
-    <Card id="set-remove" className="danger-card">
+    <Card className="danger-card">
       <h2>Remove from this device</h2>
       <p className="muted small">
         Deletes the offline copy from this browser and signs out of Google. Your diary stays in
@@ -539,39 +575,74 @@ function DangerZone() {
   )
 }
 
-const SECTIONS: { id: string; label: string; icon: IconName }[] = [
-  { id: 'set-appearance', label: 'Appearance', icon: 'sparkle' },
-  { id: 'set-device', label: 'This device', icon: 'settings' },
-  { id: 'set-writing', label: 'Writing', icon: 'edit' },
-  { id: 'set-location', label: 'Location and places', icon: 'pin' },
-  { id: 'set-sync', label: 'Sync', icon: 'sync' },
-  { id: 'set-security', label: 'Security', icon: 'lock' },
-  { id: 'set-storage', label: 'Storage', icon: 'cloudOk' },
-  { id: 'set-backup', label: 'Backup and export', icon: 'download' },
-  { id: 'set-about', label: 'About', icon: 'more' },
-]
-
-/** Wide screens: a short index of the sections, so the long page is easy to jump around. */
-function SettingsIndex() {
-  const go = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
-    const el = document.getElementById(id)
-    if (!el) return
-    e.preventDefault()
-    el.scrollIntoView({ block: 'start' })
-    const heading = el.querySelector<HTMLElement>('h2')
-    if (heading) {
-      heading.tabIndex = -1
-      heading.focus({ preventScroll: true })
-    }
+/** `title` is a shorter label for a phone's top bar, where a long one is cut off. */
+const PAGES: Record<SettingsPage, { label: string; title?: string; sub: string; icon: IconName }> =
+  {
+    security: {
+      label: 'Security and recovery words',
+      title: 'Security',
+      sub: 'Recovery words, passkeys, passphrase, locking',
+      icon: 'key',
+    },
+    writing: {
+      label: 'Writing and reminders',
+      sub: 'Templates, prompts, reminder, location, places',
+      icon: 'edit',
+    },
+    appearance: { label: 'Appearance', sub: 'Theme, colour, Timeline plant', icon: 'sparkle' },
+    storage: { label: 'Storage', sub: 'Space used, iPhone photos', icon: 'storage' },
+    copies: {
+      label: 'Copies and export',
+      sub: 'Encrypted copy, Markdown, PDF, recovery tool',
+      icon: 'download',
+    },
+    about: { label: 'About', sub: 'Privacy, licences', icon: 'info' },
   }
+
+/** Desktop: every page of Settings beside the open one. */
+function SettingsIndex({ page }: { page: SettingsPage | null }) {
+  const link = (to: SettingsPage | null, label: string, icon: IconName) => (
+    <li key={label}>
+      <a
+        href={href({ name: 'settings', page: to })}
+        className={to === page ? 'active' : ''}
+        aria-current={to === page ? 'page' : undefined}
+      >
+        <Icon name={icon} size={16} />
+        {label}
+      </a>
+    </li>
+  )
   return (
-    <nav className="settings-index" aria-label="Settings sections">
+    <nav className="settings-index" aria-label="Settings pages">
       <ul>
-        {SECTIONS.map((s) => (
-          <li key={s.id}>
-            <a href={href({ name: 'settings' })} onClick={(e) => go(e, s.id)}>
-              <Icon name={s.icon} size={16} />
-              {s.label}
+        {link(null, 'Google Drive', 'cloudOk')}
+        {SETTINGS_PAGES.map((p) => link(p, PAGES[p].label, PAGES[p].icon))}
+      </ul>
+    </nav>
+  )
+}
+
+/** Phones and tablets: the pages as rows, each opening on its own. */
+function SettingsRows() {
+  const c = useController()
+  const noWords = !c.readOnly && !c.hasRecoveryWords
+  return (
+    <nav aria-label="Settings pages">
+      <ul className="list-card">
+        {SETTINGS_PAGES.map((p) => (
+          <li key={p}>
+            <a className="list-row" href={href({ name: 'settings', page: p })}>
+              <span className="list-row-icon">
+                <Icon name={PAGES[p].icon} size={18} />
+              </span>
+              <span className="list-row-main">
+                <strong>{PAGES[p].label}</strong>
+                <span className="list-row-sub">
+                  {p === 'security' && noWords ? 'Recovery words not set up' : PAGES[p].sub}
+                </span>
+              </span>
+              <Icon name="chevronRight" size={18} className="list-row-chevron" />
             </a>
           </li>
         ))}
@@ -580,32 +651,76 @@ function SettingsIndex() {
   )
 }
 
-export function Settings() {
+function PageContent({ page }: { page: SettingsPage }) {
   const c = useController()
-  return (
-    <div className="page settings">
-      <PageBar title="Settings" />
-      <div className="settings-layout">
-        <SettingsIndex />
-        <div className="settings-main">
-          {c.readOnly && <p className="note">This is a read-only build: editing is turned off.</p>}
-          <BackupReminder />
-          <Preferences />
+  switch (page) {
+    case 'security':
+      return (
+        <>
+          {!c.readOnly && <RecoveryWordsCard />}
+          <Passkeys />
+          <Locking />
+          {!c.readOnly && <ChangePassphrase />}
+        </>
+      )
+    case 'writing':
+      return (
+        <>
           <Writing />
+          <WritingReminder />
           <LocationSettings />
           <Places />
-          <SyncDetails />
-          <div id="set-security" className="settings-group">
-            {!c.readOnly && <RecoveryWordsCard />}
-            <Passkeys />
-            {!c.readOnly && <ChangePassphrase />}
-          </div>
+        </>
+      )
+    case 'appearance':
+      return <Appearance />
+    case 'storage':
+      return (
+        <>
           <Storage />
           <ViewCopies />
-          <Backup />
+        </>
+      )
+    case 'copies':
+      return (
+        <>
+          <EncryptedCopy />
           <ExportCard />
-          <About />
-          <DangerZone />
+        </>
+      )
+    case 'about':
+      return <About />
+  }
+}
+
+export function Settings({ page }: { page: SettingsPage | null }) {
+  const c = useController()
+  const wide = useWide()
+  return (
+    <div className="page settings">
+      <PageBar
+        title={page && !wide ? (PAGES[page].title ?? PAGES[page].label) : 'Settings'}
+        leading={
+          page &&
+          !wide && (
+            <IconButton icon="back" label="Back to Settings" href={href({ name: 'settings' })} />
+          )
+        }
+      />
+      <div className="settings-layout">
+        {wide && <SettingsIndex page={page} />}
+        <div className="settings-main">
+          {c.readOnly && <p className="note">This is a read-only build: editing is turned off.</p>}
+          {page ? (
+            <PageContent page={page} />
+          ) : (
+            <>
+              <BackupReminder />
+              <SyncDetails />
+              {!wide && <SettingsRows />}
+              <DangerZone />
+            </>
+          )}
         </div>
       </div>
     </div>

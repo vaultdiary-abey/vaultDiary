@@ -160,7 +160,7 @@ function Unlocked() {
         )
       break
     case 'settings':
-      page = <Settings />
+      page = <Settings key={route.page ?? ''} page={route.page ?? null} />
       break
     case 'streamtest':
       page = null

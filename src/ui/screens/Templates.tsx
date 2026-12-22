@@ -123,7 +123,7 @@ export function Templates({ edit }: { edit: string | null }) {
           <IconButton
             icon="back"
             label="Back to Settings"
-            onClick={() => goBack({ name: 'settings' })}
+            onClick={() => goBack({ name: 'settings', page: 'writing' })}
           />
         }
         actions={

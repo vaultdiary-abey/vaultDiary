@@ -53,5 +53,5 @@ export function isTyping(target: EventTarget | null): boolean {
 
 /** A modal layer (sheet, popover, viewer, dialog) is open: it handles its own keys. */
 export function modalOpen(): boolean {
-  return !!document.querySelector('[aria-modal="true"], .popover, .viewer')
+  return !!document.querySelector('[aria-modal="true"], .popover, .viewer, .entry-menu')
 }

@@ -4,7 +4,7 @@
 // Screenshots go to e2e/screenshots/ (git-ignored).
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { createDiary, saveRecoveryWords } from './setup.mjs'
+import { createDiary, openSettings, saveRecoveryWords } from './setup.mjs'
 
 // Playwright is not a project dependency; use a globally installed one (NODE_PATH) if present.
 const require = createRequire(import.meta.url)
@@ -191,7 +191,7 @@ await page.getByRole('heading', { name: 'Today' }).waitFor()
 assert(true, 'new passphrase works and old one does not')
 
 console.log('Settings: change passphrase, backup')
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page)
 await page.getByTestId('delete-hidden-help').waitFor()
 assert(
   (await page.getByTestId('delete-hidden-help').textContent()).includes(
@@ -207,17 +207,20 @@ assert(
   ),
   'nothing was written to My Drive',
 )
+await openSettings(page, 'Security')
 await page.getByLabel('Current passphrase').fill(NEWPASS)
 await page.getByLabel('New passphrase', { exact: true }).fill(PASS)
 await page.getByLabel('Repeat new passphrase').fill(PASS)
 await page.getByRole('button', { name: 'Change passphrase' }).click()
 await page.getByText('Passphrase changed').waitFor()
 assert(true, 'passphrase changed in settings')
+await openSettings(page, 'Storage')
 await page.getByRole('button', { name: 'Check storage used' }).click()
 await page.getByText('Vault in Google Drive').waitFor()
+await openSettings(page, 'Copies')
 const [backup] = await Promise.all([
   page.waitForEvent('download', { timeout: 30000 }),
-  page.getByRole('button', { name: /encrypted backup/ }).click(),
+  page.getByRole('button', { name: /encrypted copy/ }).click(),
 ])
 const backupPath = `${SHOTS}/backup.zip`
 await backup.saveAs(backupPath)
@@ -228,6 +231,7 @@ assert(
 await shot('08-settings')
 
 console.log('Dark theme')
+await openSettings(page, 'Appearance')
 await page.getByLabel('Theme').selectOption('dark')
 await page.getByRole('link', { name: 'Today' }).click()
 await shot('09-today-dark')

@@ -184,7 +184,7 @@ export function StreamTest() {
   return (
     <div className="page stream-test">
       <p>
-        <a href={c.session ? href({ name: 'settings' }) : '#/'}>‹ Back</a>
+        <a href={c.session ? href({ name: 'settings', page: 'about' }) : '#/'}>‹ Back</a>
       </p>
       <h1>Streaming test</h1>
       <p className="muted small">
