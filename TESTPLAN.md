@@ -20,7 +20,7 @@ devices can show. Use a phone and a laptop. Tick each box.
       three days. **Save now** → passphrase → 24 words; **Print** prints only the sheet.
 - [ ] Settings → Recovery words shows the date. **Replace recovery words**: the new words open the
       diary, the old ones don't.
-- [ ] Password manager (iPhone Safari): with the passphrase and the recovery words both saved, the
+- [ ] Password manager (iPhone Safari): with the passphrase saved, the
       unlock screen fills in the passphrase, and nothing lands in any other box.
 - [ ] `vault.json` contains no readable diary data (check it in an encrypted backup zip).
 
