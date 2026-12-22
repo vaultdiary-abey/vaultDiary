@@ -63,8 +63,16 @@ Phase 1 only. Phase 2 (search, tags UI, thumbnails, media players, passkeys) is 
   token is valid.
 - **Tags** stay in the entry format (always `[]` for now); there is no tags UI (Phase 2).
 - **Mood** is a simple 5-step picker.
-- **Backup zip** uses the "store" method (ciphertext doesn't compress) and no ZIP64, so a single
-  backup is limited to 4 GiB / 65 535 files; the app says so if exceeded.
+- **Backup zip** uses the "store" method (ciphertext doesn't compress). Values that don't fit a
+  classic zip go into ZIP64 fields, exactly as the iPhone app writes them (`src/lib/zip.ts`):
+  - A file of 0xFFFFFFFF bytes or more: both 32-bit sizes are 0xFFFFFFFF in the local and central
+    headers, with an extra field 0x0001 holding size and stored size (8 bytes each), version 45.
+  - A local header at offset 0xFFFFFFFF or later: 0xFFFFFFFF in the central header and the offset in
+    the same extra field, after the sizes if they are there too, version 45.
+  - 65,535 files or more, or a central directory of 0xFFFFFFFF bytes or more or starting there or
+    later: a ZIP64 end record (56 bytes) and locator (20 bytes) before the normal end record, whose
+    fields that don't fit are 0xFFFF / 0xFFFFFFFF.
+  - No compression, zip encryption, data descriptors or splitting.
 - **Recovery tools** accept a folder, a backup zip, or Google Drive's own "Download folder" zips
   (deflate, possibly split into several zips), and identify files by extension and header id, not by
   file name.

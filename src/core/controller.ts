@@ -45,7 +45,7 @@ import {
   VAULT_FILE,
   type VaultLocation,
 } from '../drive/vaultFolder'
-import { ZipWriter } from '../lib/zip'
+import { readZip, ZipWriter } from '../lib/zip'
 import { blobSource, openContainer } from '../crypto/container'
 import { blobType } from '../media/kind'
 import { StreamHost, type OpenStream } from '../stream/host'
@@ -1278,6 +1278,7 @@ export class Controller extends Emitter {
       }
     }
     const zip = new ZipWriter()
+    const sizes: number[] = []
     let done = 0
     // Downloads run up to four at once (fetched ahead), and go into the zip in order.
     const pending: Promise<Blob>[] = []
@@ -1294,10 +1295,16 @@ export class Controller extends Emitter {
       fetchAhead()
       const blob = await pending.shift()!
       await zip.add(item.path, blob)
+      sizes.push(blob.size)
       done++
     }
     onProgress(done, items.length)
     const blob = zip.finish()
+    // Only a copy whose file list reads back complete counts as the last one.
+    const made = await readZip(blob)
+    if (made.length !== sizes.length || made.some((e, i) => e.size !== sizes[i])) {
+      throw new Error("The backup didn't come out complete. Please try again.")
+    }
     await this.noteBackupMade()
     return blob
   }

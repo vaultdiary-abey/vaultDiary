@@ -56,11 +56,16 @@ async function addFiles(list: File[]) {
   const files = collected.containers.filter((c) => c.header.kind === 'file').length
   const summary = `${inputs.length} file(s) selected · vault.json: ${collected.vaults.length ? 'found' : 'NOT FOUND'} · ${entries} entries · ${files} attachments`
   $('selection').textContent = summary
+  // A damaged zip says so here, not only after decrypting (or as a missing vault.json).
+  const problems = collected.problems.length
+    ? `Some of it could not be read: ${collected.problems.slice(0, 3).join(' ')}${collected.problems.length > 3 ? ` (and ${collected.problems.length - 3} more)` : ''} `
+    : ''
   setStatus(
-    collected.vaults.length
-      ? 'Ready. Enter your passphrase or recovery words.'
-      : 'No vault.json found yet. Add the VaultDiary folder or zip that contains it.',
-    collected.vaults.length ? 'ok' : 'error',
+    problems +
+      (collected.vaults.length
+        ? 'Ready. Enter your passphrase or recovery words.'
+        : 'No vault.json found yet. Add the VaultDiary folder or zip that contains it.'),
+    collected.vaults.length && !problems ? 'ok' : 'error',
   )
   $<HTMLButtonElement>('decrypt').disabled = !collected.vaults.length
 }
@@ -75,13 +80,25 @@ function renderResult(r: RecoveryResult) {
       `Recovered ${r.entries.length} entries and ${r.outputs.length - r.entries.length} files`,
     ),
   )
-  const all = h('button', { type: 'button', class: 'primary' }, 'Download everything (.zip)')
+  const label = 'Download everything (.zip)'
+  const all = h('button', { type: 'button', class: 'primary' }, label) as HTMLButtonElement
   all.addEventListener('click', async () => {
+    all.disabled = true
     all.textContent = 'Preparing zip…'
-    const zip = await outputsToZip(r.outputs)
-    const a = link(zip, 'VaultDiary-recovered.zip', 'save')
-    a.click()
-    all.textContent = 'Download everything (.zip)'
+    try {
+      const zip = await outputsToZip(r.outputs, (done, total) => {
+        all.textContent = `Preparing zip… ${total ? Math.floor((100 * done) / total) : 0}%`
+      })
+      link(zip, 'VaultDiary-recovered.zip', 'save').click()
+    } catch (e) {
+      setStatus(
+        `The zip could not be made (${(e as Error).message}). You can still save the files one by one below.`,
+        'error',
+      )
+    } finally {
+      all.disabled = false
+      all.textContent = label
+    }
   })
   out.append(all)
   if (r.problems.length) {

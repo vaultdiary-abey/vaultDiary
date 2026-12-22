@@ -270,7 +270,10 @@ def gather(sources):
 
 def _file_items(path):
     if path.lower().endswith(".zip"):
-        zf = zipfile.ZipFile(path)
+        try:
+            zf = zipfile.ZipFile(path)
+        except zipfile.BadZipFile as exc:
+            raise RecoveryError(f"{path} is damaged or incomplete ({exc})") from exc
         out = []
         for info in zf.infolist():
             if info.is_dir():

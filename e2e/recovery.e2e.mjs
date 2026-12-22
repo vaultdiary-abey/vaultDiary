@@ -85,6 +85,17 @@ for (const p of expected) {
 }
 assert(true, 'every recovered file is byte-identical to the expected export')
 
+console.log('A zip that was cut off')
+await page.getByRole('button', { name: 'Clear' }).click()
+const whole = readFileSync(zipPath)
+await page.locator('#pick-zip').setInputFiles({
+  name: 'cut.zip',
+  mimeType: 'application/zip',
+  buffer: whole.subarray(0, whole.length - 30),
+})
+await page.locator('#status', { hasText: 'cut.zip: This zip is damaged or incomplete' }).waitFor()
+assert(await page.locator('#decrypt').isDisabled(), 'is refused with a clear message')
+
 const extra = process.argv[2]
 if (extra) {
   status = await run(`Extra zip ${extra} + words`, [extra], process.argv[3], true)
