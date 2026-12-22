@@ -23,6 +23,7 @@ import { INDEX_FILE, SETTINGS_FILE, VAULT_FILE, type VaultLocation } from '../dr
 import { mergeSettings } from '../model/settings'
 import { buildIndex, conflictCopy, mergeThumbnailsOnly, type Entry } from '../model/entry'
 import { KV, type EntryRecord, type VaultDB } from '../storage/db'
+import { adoptRemoteVault } from './vaultOps'
 
 export type SyncState = 'idle' | 'syncing' | 'offline' | 'needs-auth' | 'error'
 
@@ -49,6 +50,8 @@ export interface SyncDeps {
   readOnly: boolean
   /** Called when another device changed vault.json (e.g. a new passphrase). */
   onVaultChanged?: (json: string) => void
+  /** Recovery words made on this device lost to ones another device had already set up. */
+  onRecoveryWordsLost?: () => void
 }
 
 const ENTRY_NAME = /^([0-9a-f]{32})\.vde$/
@@ -190,14 +193,10 @@ export class SyncEngine extends Emitter {
     }
     if (remote && remote.md5 !== (await db.getKv<string>(KV.vaultMd5))) {
       const text = await (await drive.download(remote.id)).text()
-      const current = parseVault(json)
-      const incoming = parseVault(text)
-      if (incoming.vaultId !== current.vaultId) {
-        throw new Error('vault.json on Drive belongs to a different vault than this device.')
-      }
-      await db.setKv(KV.vaultJson, text)
-      await db.setKv(KV.vaultMd5, remote.md5)
-      if (text !== json) this.deps.onVaultChanged?.(text)
+      const adopted = await adoptRemoteVault(db, text, remote.md5)
+      if (adopted) this.deps.onVaultChanged?.(adopted)
+      // A change recorded here while Drive's copy was downloading goes up in the next round.
+      if (!readOnly && (await db.getKv<boolean>(KV.vaultDirty))) this.again = true
     }
   }
 
@@ -265,6 +264,7 @@ export class SyncEngine extends Emitter {
       )
       merged = result.vault
       problems.push(...result.notes)
+      if (result.recoveryWordsLost) this.deps.onRecoveryWordsLost?.()
     }
     const text = JSON.stringify(merged, null, 2)
     const blob = new Blob([text], { type: 'application/json' })

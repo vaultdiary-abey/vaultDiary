@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'nod
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createDiary } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -126,22 +127,7 @@ async function newEntry(title, files) {
 
 console.log('Set up (a browser that cannot decode HEIC, like Chrome)')
 await page.goto(URL)
-await page.getByRole('button', { name: 'Sign in with Google' }).click()
-await page.getByRole('button', { name: 'Create new vault' }).click()
-await page.getByRole('button', { name: 'Start' }).click()
-await page.getByLabel('Passphrase', { exact: true }).fill(PASS)
-await page.getByLabel('Repeat passphrase').fill(PASS)
-await page.getByRole('button', { name: 'Continue' }).click()
-await page.locator('.word-grid li').first().waitFor()
-const words = (await page.locator('.word-grid li').allInnerTexts()).map((t) => t.split(/\s+/).pop())
-await page.getByLabel('I have written down').check()
-await page.getByRole('button', { name: 'Continue' }).click()
-const labels = await page.locator('label[for^="cw"]').allInnerTexts()
-for (const [i, label] of labels.entries()) {
-  await page.locator(`#cw${i}`).fill(words[Number(label.replace(/\D/g, '')) - 1])
-}
-await page.getByRole('button', { name: 'Create vault' }).click()
-await page.getByRole('heading', { name: 'Today' }).waitFor()
+await createDiary(page, PASS)
 
 await newEntry('Old HEIC photo', [{ name: 'IMG_0100.HEIC', mimeType: 'image/heic', buffer: HEIC }])
 await page.getByRole('button', { name: 'Open IMG_0100.HEIC' }).click()

@@ -102,6 +102,32 @@ class RecoverTest(unittest.TestCase):
             self.run_recover([VAULT_DIR], "zoo zoo", words=True)
         self.assertIn("24", str(cm.exception))
 
+    def _older_copy_without_words(self):
+        """A vault.json from before the user set up recovery words (FORMAT.md revision 5)."""
+        old = os.path.join(self.tmp, "a-older")
+        os.makedirs(old)
+        with open(os.path.join(VAULT_DIR, "vault.json"), encoding="utf-8") as fh:
+            vault = json.load(fh)
+        vault["wrappers"] = [w for w in vault["wrappers"] if w["type"] != "recovery"]
+        with open(os.path.join(old, "vault.json"), "w", encoding="utf-8") as fh:
+            json.dump(vault, fh)
+        return old
+
+    def test_older_vault_json_without_words(self):
+        old = self._older_copy_without_words()
+        _, _, problems = self.run_recover([old, VAULT_DIR], SECRETS["recoveryWords"], words=True)
+        self.assertEqual(problems, [])
+        self.assert_matches_expected()
+        valid_other = " ".join(["abandon"] * 23 + ["art"])
+        with self.assertRaises(recover.WrongSecret):
+            self.run_recover([old, VAULT_DIR], valid_other, words=True)
+
+    def test_no_recovery_words_set_up(self):
+        old = self._older_copy_without_words()
+        with self.assertRaises(recover.NoRecoveryWords) as cm:
+            self.run_recover([old], SECRETS["recoveryWords"], words=True)
+        self.assertIn("only your passphrase", str(cm.exception))
+
     def _largest_file(self, vault):
         files_dir = os.path.join(vault, "files")
         name = max(os.listdir(files_dir), key=lambda n: os.path.getsize(os.path.join(files_dir, n)))

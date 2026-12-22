@@ -9,6 +9,7 @@ import { EntryCard } from '../EntryCard'
 import { Icon } from '../icons'
 import { itemData } from '../itemData'
 import { href } from '../router'
+import { RecoveryNotice } from '../RecoveryWords'
 import { BackupReminder, OnThisDay, WritingNudge } from '../Reminders'
 
 /**
@@ -123,7 +124,9 @@ export function DayView({ date }: { date: string | null }) {
       {isToday && (
         <div className="today-banners">
           <WritingNudge hasEntryToday={items.length > 0} />
-          <BackupReminder />
+          <RecoveryNotice>
+            <BackupReminder />
+          </RecoveryNotice>
         </div>
       )}
       <div className="today-grid">

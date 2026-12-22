@@ -11,7 +11,7 @@ import {
   readHeader,
   type ContainerHeader,
 } from '../crypto/container'
-import { WrongSecretError } from '../crypto/errors'
+import { NoRecoveryWordsError, WrongSecretError } from '../crypto/errors'
 import {
   parseVault,
   unwrapWithPassphrase,
@@ -89,7 +89,10 @@ export async function collect(files: InputFile[]): Promise<Collected> {
 
 export type Secret = { passphrase: string } | { words: string }
 
-/** Tries every vault.json found (a backup may hold an older one) until one opens. */
+/**
+ * Tries every vault.json found (a backup may hold an older one) until one opens. One without
+ * recovery words (made before the user set them up) is passed over when words are typed.
+ */
 export async function unlock(collected: Collected, secret: Secret): Promise<CryptoKey> {
   if (!collected.vaults.length) throw new Error('No vault.json found in what you selected.')
   const ids = new Set(collected.vaults.map((v) => v.vaultId))
@@ -107,8 +110,9 @@ export async function unlock(collected: Collected, secret: Secret): Promise<Cryp
         wipe(raw)
       }
     } catch (e) {
-      if (!(e instanceof WrongSecretError)) throw e
-      lastError = e
+      if (e instanceof NoRecoveryWordsError) lastError ??= e
+      else if (e instanceof WrongSecretError) lastError = e
+      else throw e
     }
   }
   throw lastError

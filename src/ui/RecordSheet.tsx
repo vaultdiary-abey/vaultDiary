@@ -3,7 +3,7 @@
 // Recordings are saved encrypted to IndexedDB every second while they run (RecordingStore),
 // so a crash or a lock doesn't lose them; they are offered for recovery on the next unlock.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AUDIO_MAX_MINUTES, getMaxVideoMinutes } from '../core/prefs'
+import { AUDIO_MAX_MINUTES } from '../core/prefs'
 import { formatBytes } from '../lib/download'
 import {
   capturePhoto,
@@ -58,7 +58,8 @@ export function RecordSheet(props: {
     reviewRef.current = review
   }, [review])
 
-  const maxMinutes = mode === 'video' ? getMaxVideoMinutes() : AUDIO_MAX_MINUTES
+  /** Voice notes only; a video runs until you stop it. */
+  const maxMinutes = mode === 'audio' ? AUDIO_MAX_MINUTES : null
   const what = mode === 'audio' ? 'microphone' : 'camera'
 
   const closeStream = () => {
@@ -132,14 +133,21 @@ export function RecordSheet(props: {
         store: c.recordings,
         mk: session.key,
         entry,
-        maxMs: maxMinutes * 60_000,
+        maxMs: maxMinutes === null ? null : maxMinutes * 60_000,
         onProgress: (ms, b) => {
           setElapsed(ms)
           setBytes(b)
           c.noteActivity()
         },
         onAutoStop: () => {
-          setNotice(`Stopped at the ${maxMinutes}-minute limit (Settings → Longest video).`)
+          setNotice(`Stopped at the ${maxMinutes}-minute limit for voice notes.`)
+          void finish()
+        },
+        onStoreFull: () => {
+          setNotice(
+            "Recording stopped because this device couldn't save any more, most likely because " +
+              'it is out of space. Everything up to then is here.',
+          )
           void finish()
         },
         onError: (m) => setError(m),
@@ -281,8 +289,8 @@ export function RecordSheet(props: {
       <footer className="recorder-bar">
         {stage === 'recording' && (
           <p className="rec-status" aria-live="polite">
-            <span className="rec-dot" aria-hidden="true" /> {clock(elapsed)} / {maxMinutes}:00 ·{' '}
-            {formatBytes(bytes)}
+            <span className="rec-dot" aria-hidden="true" /> {clock(elapsed)}
+            {maxMinutes !== null && ` / ${maxMinutes}:00`} · {formatBytes(bytes)}
           </p>
         )}
         {stage === 'ready' &&

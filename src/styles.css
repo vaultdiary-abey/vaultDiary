@@ -71,6 +71,7 @@
   --text-3: #6f6f74; /* placeholders: 4.6:1 on --bg */
   --border: #e5e2db;
   --border-strong: #d6d2c9;
+  --logo: #12804a; /* the Leaf key mark: deep green on light, brand green on dark */
   --accent: #4353d1;
   --accent-text: #ffffff; /* text on an accent fill */
   --accent-ink: var(--accent); /* accent used as text on --bg / --surface (AA) */
@@ -116,6 +117,7 @@
     --text-3: #8a8b92;
     --border: #2e3034;
     --border-strong: #3b3e43;
+    --logo: #22a861;
     --accent: #8d99ff;
     --accent-text: #0e0f14;
     --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -146,6 +148,7 @@
   --text-3: #8a8b92;
   --border: #2e3034;
   --border-strong: #3b3e43;
+  --logo: #22a861;
   --accent: #8d99ff;
   --accent-text: #0e0f14;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -1326,15 +1329,6 @@ mark {
 .nav-tabs a:focus-visible {
   outline-offset: -4px;
   border-radius: var(--radius-md);
-}
-
-.brand-dot {
-  width: 9px;
-  height: 9px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* -- top bar */
@@ -2589,35 +2583,10 @@ button.attachment-name {
   letter-spacing: -0.01em;
 }
 
-/* The logo: a rounded vault with a pothos leaf, in the accent. */
 .logo-mark {
   flex: none;
   display: block;
-}
-.logo-vault {
-  fill: var(--accent-soft);
-}
-.logo-dial {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.4;
-  opacity: 0.35;
-}
-.logo-leaf {
-  fill: var(--accent);
-}
-.logo-vein,
-.logo-stem {
-  fill: none;
-  stroke-linecap: round;
-  stroke-width: 1.5;
-}
-.logo-vein {
-  stroke: var(--surface);
-  opacity: 0.7;
-}
-.logo-stem {
-  stroke: var(--accent);
+  fill: var(--logo);
 }
 
 .gate-intro {
@@ -2740,8 +2709,7 @@ button.attachment-name {
   }
 }
 
-.gate-promises,
-.gate-plan {
+.gate-promises {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -2749,8 +2717,7 @@ button.attachment-name {
   gap: var(--space-3);
 }
 
-.gate-promises li,
-.gate-plan li {
+.gate-promises li {
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
@@ -2759,13 +2726,7 @@ button.attachment-name {
   color: var(--text-2);
 }
 
-.gate-plan strong {
-  color: var(--text);
-  font-weight: var(--weight-semibold);
-}
-
-.gate-promise-icon,
-.gate-plan-num {
+.gate-promise-icon {
   flex: none;
   display: grid;
   place-items: center;
@@ -2777,133 +2738,70 @@ button.attachment-name {
   color: var(--accent-ink);
 }
 
-.gate-plan-num {
-  border-radius: 50%;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.gate-callout {
-  margin: 0;
-  justify-content: flex-start;
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-.gate-callout svg {
-  flex: none;
-  margin-top: 1px;
-  color: var(--accent-ink);
-}
-
 .gate-note {
   margin: 0;
 }
 
-.gate-why {
+.gate-step {
   margin: 0;
-  padding-left: 1.2rem;
-  display: grid;
-  gap: var(--space-1);
-  font-size: var(--text-md);
-  line-height: 1.45;
+  text-align: center;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   color: var(--text-2);
 }
-.gate-why strong {
+
+/* -- recovery words sheet */
+.modal-sheet {
+  margin: auto auto 0;
   color: var(--text);
 }
+.modal-sheet::backdrop {
+  background: var(--scrim);
+}
+.modal-sheet h2,
+.modal-sheet p {
+  margin: 0;
+}
+.modal-sheet h2:focus {
+  outline: none;
+}
+@media (min-width: 640px) {
+  .modal-sheet {
+    margin: auto;
+    max-width: 480px;
+  }
+  .words-sheet {
+    max-width: 540px;
+  }
+}
 
-.gate-word-checks {
+.word-checks {
   display: grid;
   gap: var(--space-3);
 }
-
 @media (min-width: 440px) {
-  .gate-word-checks {
+  .word-checks {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-/* The 24 words fit three to a row in the card: the number sits small before the word. */
-.gate .word-grid li {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 0.45rem 0.5rem;
-  font-size: 0.9375rem;
-  white-space: nowrap;
-}
-
-.gate .word-num {
-  min-width: 1.1rem;
-  font-size: var(--text-xs);
-}
-
-/* "1 Passphrase → 2 Recovery words → 3 Confirm" */
-.gate-steps {
-  list-style: none;
-  margin: 0 0 var(--space-1);
-  padding: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.gate-step {
+.words-extra {
   display: flex;
   align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  font-size: var(--text-sm);
-  color: var(--text-2);
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
-.gate-step + .gate-step::before {
-  content: '';
-  width: 18px;
-  height: 1px;
-  margin-right: 2px;
-  background: var(--border-strong);
+.pill-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
 }
 
-.gate-step-num {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--border-strong);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-}
-
-.gate-step.current {
-  color: var(--text);
-  font-weight: var(--weight-semibold);
-}
-.gate-step.current .gate-step-num {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
-.gate-step.done .gate-step-num {
-  background: var(--accent-soft);
-  border-color: transparent;
-  color: var(--accent-ink);
-}
-
-/* Narrow phones: only the current step keeps its name. */
-@media (max-width: 459px) {
-  .gate-step:not(.current) .gate-step-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+.tl-notice:not(:empty) {
+  margin-bottom: var(--space-3);
 }
 
 /* The side panel's vine: the stem draws down, the leaves open along it. The resting state is

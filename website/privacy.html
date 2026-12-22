@@ -45,21 +45,22 @@
         <a class="brand" href="/"
           ><svg
             class="mark"
-            viewBox="0 0 32 32"
+            viewBox="0 0 100 100"
             width="30"
             height="30"
             aria-hidden="true"
             focusable="false"
           >
-            <rect class="mark-bg" width="32" height="32" rx="9" />
-            <g transform="rotate(-12 16 17)">
-              <path
-                class="mark-leaf"
-                d="M16 4.5C21.5 8.6 25.5 13 25.5 18.2C25.5 22.9 22 25.9 18.7 25.4C17.5 25.2 16.6 24.4 16 23.4C15.4 24.4 14.5 25.2 13.3 25.4C10 25.9 6.5 22.9 6.5 18.2C6.5 13 10.5 8.6 16 4.5Z"
-              />
-              <circle class="mark-hole" cx="16" cy="15.2" r="2.4" />
-              <path class="mark-hole" d="M14.9 16.4h2.2l.9 4.3h-4z" />
-              <path class="mark-vein" d="M16 23.4V27.6" />
+            <rect class="mark-bg" width="100" height="100" rx="22.4" />
+            <g transform="translate(50 50) rotate(-35) scale(0.92) translate(-51 -49)">
+              <g class="mark-key">
+                <path d="M50 8C69 20 71 41 50 54 29 41 31 20 50 8Z" />
+                <rect x="46.75" y="51" width="6.5" height="39" rx="3.25" />
+                <rect x="52" y="71" width="10" height="5.5" rx="1.6" />
+                <rect x="52" y="80.5" width="6.5" height="5.5" rx="1.6" />
+              </g>
+              <path class="mark-vein" d="M50 17V55" />
+              <path class="mark-vein mark-vein-side" d="M50 31 57.5 25.5M50 41 43 35.5" />
             </g></svg
           ><span class="brand-name">Vault Diary</span></a
         >
@@ -84,7 +85,7 @@
             <p class="updated">
               <svg class="icon" width="16" height="16" aria-hidden="true" focusable="false">
                 <use href="#i-clock" /></svg
-              >Last updated: 17 December 2026
+              >Last updated: 22 December 2026
             </p>
 
             <p class="lead">
@@ -126,7 +127,7 @@
               </li>
               <li>
                 Entries and attachments are encrypted on your device. Only you hold the keys,
-                through your passphrase and your 24 recovery words.
+                through your passphrase and, if you set them up, your 24 recovery words.
               </li>
               <li>
                 Your diary is kept on your iPhone, or in a hidden, private area of your own Google
@@ -194,14 +195,20 @@
               </li>
               <li>
                 The master key is only stored in locked (encrypted) form. It can be unlocked with
-                your passphrase (strengthened with Argon2id) or with your 24 recovery words. In the
-                web app you can also add passkeys, and on iPhone you can turn on Face ID or Touch
-                ID.
+                your passphrase (strengthened with Argon2id) or, if you set them up, with your 24
+                recovery words. In the web app you can also add passkeys, and on iPhone you can turn
+                on Face ID or Touch ID.
               </li>
               <li>
-                Your passphrase and recovery words never leave your device and are never stored by
-                the apps. We never have them, so we cannot unlock or recover your diary for you. If
-                you lose both, nobody can open it.
+                The apps never store your passphrase or recovery words and never send them anywhere.
+                We never have them, so we cannot unlock or recover your diary for you. If you lose
+                your passphrase and have no recovery words, nobody can open it.
+              </li>
+              <li>
+                If you choose to save your passphrase or recovery words in a password manager (for
+                example Apple's Passwords app or your browser's), it keeps them, not us, and may
+                sync them to your other devices under its own privacy policy. They can be used to
+                open your diary, so keep that password manager secure.
               </li>
               <li>
                 The apps use standard, published cryptography (Apple CryptoKit and libsodium on
@@ -295,9 +302,10 @@
                 <a href="#google">section 5</a>).
               </li>
               <li>
-                Preferences for that device (for example the lock time, theme, reminder time, and
-                whether location is allowed) are kept in the browser's local storage. They contain
-                no diary content and no locations.
+                Preferences for that device (for example the lock time, theme, reminder time,
+                reminders to save your recovery words that you have seen or put off, and whether
+                location is allowed) are kept in the browser's local storage. They contain no diary
+                content and no locations.
               </li>
               <li>
                 The Google sign-in token is kept in memory only and is never saved by the web app.
@@ -596,21 +604,22 @@
           <a class="brand" href="/"
             ><svg
               class="mark"
-              viewBox="0 0 32 32"
+              viewBox="0 0 100 100"
               width="30"
               height="30"
               aria-hidden="true"
               focusable="false"
             >
-              <rect class="mark-bg" width="32" height="32" rx="9" />
-              <g transform="rotate(-12 16 17)">
-                <path
-                  class="mark-leaf"
-                  d="M16 4.5C21.5 8.6 25.5 13 25.5 18.2C25.5 22.9 22 25.9 18.7 25.4C17.5 25.2 16.6 24.4 16 23.4C15.4 24.4 14.5 25.2 13.3 25.4C10 25.9 6.5 22.9 6.5 18.2C6.5 13 10.5 8.6 16 4.5Z"
-                />
-                <circle class="mark-hole" cx="16" cy="15.2" r="2.4" />
-                <path class="mark-hole" d="M14.9 16.4h2.2l.9 4.3h-4z" />
-                <path class="mark-vein" d="M16 23.4V27.6" />
+              <rect class="mark-bg" width="100" height="100" rx="22.4" />
+              <g transform="translate(50 50) rotate(-35) scale(0.92) translate(-51 -49)">
+                <g class="mark-key">
+                  <path d="M50 8C69 20 71 41 50 54 29 41 31 20 50 8Z" />
+                  <rect x="46.75" y="51" width="6.5" height="39" rx="3.25" />
+                  <rect x="52" y="71" width="10" height="5.5" rx="1.6" />
+                  <rect x="52" y="80.5" width="6.5" height="5.5" rx="1.6" />
+                </g>
+                <path class="mark-vein" d="M50 17V55" />
+                <path class="mark-vein mark-vein-side" d="M50 31 57.5 25.5M50 41 43 35.5" />
               </g></svg
             ><span>Vault Diary</span></a
           >

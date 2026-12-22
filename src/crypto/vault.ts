@@ -3,7 +3,7 @@ import { argon2id } from 'hash-wasm'
 import { fromBase64, own, randomBytes, randomId, toBase64, utf8, wipe } from './bytes'
 import { entropyToWords, wordsToEntropy } from './bip39'
 import { importMasterKey } from './container'
-import { FormatError, WrongSecretError } from './errors'
+import { FormatError, NoRecoveryWordsError, WrongSecretError } from './errors'
 
 export const VAULT_FORMAT = 'vaultdiary-vault'
 export const VAULT_VERSION = 1
@@ -46,6 +46,11 @@ export interface RecoveryWrapper {
   kdf: { name: 'hkdf-sha256'; salt: string; info: string }
   iv: string
   ct: string
+  /**
+   * When these words were made (FORMAT.md revision 5, optional). Missing when the words came
+   * with the vault: they then date from its createdAt.
+   */
+  updatedAt?: string
 }
 
 /** A passkey slot (WebAuthn PRF). See passkey.ts and FORMAT.md §3.3. */
@@ -191,6 +196,7 @@ export async function makeRecoveryWrapper(
   vaultId: string,
   rawMk: Uint8Array,
   entropy: Uint8Array,
+  updatedAt?: string,
 ): Promise<RecoveryWrapper> {
   const salt = randomBytes(16)
   const kek = await recoveryKek(entropy, salt)
@@ -200,6 +206,7 @@ export async function makeRecoveryWrapper(
       type: 'recovery',
       kdf: { name: 'hkdf-sha256', salt: toBase64(salt), info: RECOVERY_HKDF_INFO },
       ...wrapped,
+      ...(updatedAt ? { updatedAt } : {}),
     }
   } finally {
     wipe(kek)
@@ -209,12 +216,18 @@ export async function makeRecoveryWrapper(
 export interface NewVault {
   vault: VaultFile
   mk: CryptoKey
+  /** Empty when the vault was made without them. */
   recoveryWords: string[]
 }
 
+/**
+ * `withRecoveryWords: false` makes a vault that only the passphrase opens (FORMAT.md revision 5).
+ * The app always does that; the words come later, with makeRecoveryWords.
+ */
 export async function createVault(
   passphrase: string,
   params: Argon2Params = DEFAULT_ARGON2,
+  { withRecoveryWords = true }: { withRecoveryWords?: boolean } = {},
 ): Promise<NewVault> {
   const rawMk = randomBytes(32)
   const entropy = randomBytes(32)
@@ -229,16 +242,60 @@ export async function createVault(
       updatedAt: now,
       wrappers: [
         await makePassphraseWrapper(vaultId, rawMk, passphrase, params),
-        await makeRecoveryWrapper(vaultId, rawMk, entropy),
+        ...(withRecoveryWords ? [await makeRecoveryWrapper(vaultId, rawMk, entropy)] : []),
       ],
     }
     return {
       vault,
       mk: await importMasterKey(rawMk),
-      recoveryWords: await entropyToWords(entropy),
+      recoveryWords: withRecoveryWords ? await entropyToWords(entropy) : [],
     }
   } finally {
     wipe(rawMk)
+    wipe(entropy)
+  }
+}
+
+function recoveryWrapperOf(vault: VaultFile): RecoveryWrapper | undefined {
+  return vault.wrappers.find((w) => w.type === 'recovery') as RecoveryWrapper | undefined
+}
+
+/** Whether 24 recovery words can open this vault. Not every vault has them (revision 5). */
+export function hasRecoveryWords(vault: VaultFile): boolean {
+  return !!recoveryWrapperOf(vault)
+}
+
+/** When the recovery words were made: their own date, or the vault's if they came with it. */
+export function recoveryWordsSetUpAt(vault: VaultFile): string | null {
+  const w = recoveryWrapperOf(vault)
+  if (!w) return null
+  return typeof w.updatedAt === 'string' ? w.updatedAt : vault.createdAt
+}
+
+export interface NewRecoveryWords {
+  /** Shown once, then let go. Never stored, logged or copied. */
+  words: string[]
+  wrapper: RecoveryWrapper
+  /** `ct` of the wrapper these words replace; undefined when the vault had none. */
+  replaces?: string
+}
+
+/** 24 new words for a vault. Nothing changes until the wrapper is saved (VaultOp setRecovery). */
+export async function makeRecoveryWords(
+  vault: VaultFile,
+  rawMk: Uint8Array,
+  now: Date = new Date(),
+): Promise<NewRecoveryWords> {
+  const entropy = randomBytes(32)
+  try {
+    const wrapper = await makeRecoveryWrapper(vault.vaultId, rawMk, entropy, now.toISOString())
+    const replaces = recoveryWrapperOf(vault)?.ct
+    return {
+      words: await entropyToWords(entropy),
+      wrapper,
+      ...(replaces === undefined ? {} : { replaces }),
+    }
+  } finally {
     wipe(entropy)
   }
 }
@@ -307,7 +364,8 @@ export async function unwrapWithRecoveryWords(
   vault: VaultFile,
   words: string | string[],
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const w = findWrapper(vault, 'recovery')
+  const w = recoveryWrapperOf(vault)
+  if (!w) throw new NoRecoveryWordsError()
   if (w.kdf.name !== 'hkdf-sha256') throw new FormatError('Unsupported recovery KDF.')
   const entropy = await wordsToEntropy(words)
   const kek = await recoveryKek(entropy, fromBase64(w.kdf.salt))

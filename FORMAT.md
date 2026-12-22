@@ -1,7 +1,7 @@
-# Vault Diary file format, version 1 (revision 4)
+# Vault Diary file format, version 1 (revision 5)
 
 This document is the complete description of what Vault Diary stores. Anyone with this document,
-the files, and the passphrase or the 24 recovery words can decrypt everything without the app.
+the files, and the passphrase or the 24 recovery words (if they were set up) can decrypt everything without the app.
 `recovery/recover.py` is a reference implementation in about 500 lines of Python.
 
 All cryptography is standard: **AES-256-GCM** (128-bit tag, 96-bit IV), **Argon2id** (v1.3),
@@ -85,7 +85,8 @@ Base64 is standard RFC 4648 with `+/` and `=` padding, except where a field is m
 
 `wrappers` may hold any number of passkey wrappers (§3.3) and wrapper types a reader doesn't
 know. Readers must ignore wrapper types they do not understand, and writers must keep them (and
-any unknown fields) unchanged. There is exactly one `passphrase` and one `recovery` wrapper.
+any unknown fields) unchanged. There is exactly one `passphrase` wrapper and at most one
+`recovery` wrapper (revision 5; before, exactly one).
 
 ### 3.1 Passphrase wrapper
 
@@ -114,6 +115,16 @@ identified by its first four letters.
 KEK = HKDF-SHA256(IKM = recovery key (32 bytes), salt, info = UTF-8(info), length 32)
 MK  = AES-256-GCM-Decrypt(key = KEK, iv, ct, AAD = ASCII "VDV1/mk/<vaultId>/recovery")
 ```
+
+Recovery words are optional (revision 5): the app makes a vault without them, and the user sets
+them up later. A vault without this wrapper opens with the passphrase only; a reader given recovery
+words must say that none were set up. A recovery tool that finds several `vault.json` files must
+pass over those without words, because an older copy can be from before they were set up.
+
+`updatedAt` (revision 5, optional, ISO 8601, written last) is when the words were set up. If it is
+missing, they were made with the vault, at its `createdAt`. Setting up or replacing the words
+changes only this wrapper; replacing them makes new random words with a new salt, and the old words
+stop working for this `vault.json`. Older copies of it (in a backup) still open with the old words.
 
 This is plain BIP39 entropy encoding only; there is no BIP39 PBKDF2 "seed" step.
 
@@ -164,6 +175,9 @@ operations and, before uploading, downloads Drive's copy and re-applies them on 
   the same `id`;
 - a wrapper is removed only if that removal was made on this device;
 - of two passphrase wrappers, the one with the newest `updatedAt` wins;
+- recovery words are never overwritten silently (revision 5): a new `recovery` wrapper is written
+  only if Drive's copy has none, or has the one the user agreed to replace (same `ct`). Otherwise
+  Drive's stays, and the user is told that the words made on this device don't work;
 - everything else in Drive's copy is kept as it is. `updatedAt` of the file becomes the time of
   the merge.
 
@@ -467,7 +481,7 @@ refuse those rather than guess.
 
 Compatible additions don't change `v`. They are listed here as revisions; every addition is
 optional, and a vault using them still opens with any version 1 reader using the passphrase or
-recovery words.
+recovery words (if they were set up).
 
 ### Changelog
 
@@ -497,3 +511,8 @@ recovery words.
   - Optional `addLocation` and `places` in `settings.vds` (§5.5). Recovery tools skip
     `settings.vds` as before.
   - No change to the container, headers or file names.
+- **Revision 5** (iPhone app 1.1 and the web app, December 2026):
+  - Recovery words are optional: at most one `recovery` wrapper (§3, §3.2), with an optional
+    `updatedAt`, and a rule for two devices that both set them up (§3.4).
+  - Older apps open such a vault with the passphrase. Older recovery tools can stop at an older
+    `vault.json` without the wrapper; updated ones pass over it.

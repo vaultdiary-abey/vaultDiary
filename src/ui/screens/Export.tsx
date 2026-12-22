@@ -5,7 +5,14 @@ import { attachmentBytes, type DateRange } from '../../core/exporter'
 import { canTryPasskey } from '../../core/webauthn'
 import { formatBytes, saveBlob } from '../../lib/download'
 import { today } from '../../lib/dates'
-import { Card, ErrorNote, PassphraseInput, ProgressBar, Spinner } from '../components'
+import {
+  Card,
+  ErrorNote,
+  PassphraseInput,
+  PassphraseUser,
+  ProgressBar,
+  Spinner,
+} from '../components'
 import { useController } from '../controllerContext'
 
 type Format = 'markdown' | 'pdf'
@@ -210,6 +217,7 @@ export function ExportCard() {
                 </button>
               )}
               <form className="stack" onSubmit={submitPassphrase}>
+                <PassphraseUser />
                 <PassphraseInput
                   id="export-pass"
                   label={passkeys.length ? 'Or type your passphrase' : 'Your passphrase'}

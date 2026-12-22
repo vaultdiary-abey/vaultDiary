@@ -6,14 +6,27 @@
 //   - wrappers with an id (passkeys) are matched by id; adding replaces a same-id wrapper;
 //   - a wrapper is removed only by a removal recorded on this device;
 //   - of two passphrase wrappers, the one with the newest updatedAt wins;
-//   - everything else in Drive's copy (recovery wrapper, unknown types, fields) is kept as is.
+//   - a recovery wrapper is set only if there is none, or it is the one the user agreed to replace:
+//     another device's words are never overwritten silently (FORMAT.md revision 5);
+//   - everything else in Drive's copy (unknown types, fields) is kept as is.
 import { isPasskeyWrapper } from './passkey'
-import { parseVault, type PassphraseWrapper, type PasskeyWrapper, type VaultFile } from './vault'
+import {
+  parseVault,
+  type PassphraseWrapper,
+  type PasskeyWrapper,
+  type RecoveryWrapper,
+  type VaultFile,
+} from './vault'
 
 export type VaultOp =
   | { op: 'setPassphrase'; wrapper: PassphraseWrapper }
   | { op: 'addWrapper'; wrapper: PasskeyWrapper }
   | { op: 'removeWrapper'; id: string }
+  /**
+   * Recovery words set up or replaced. `replaces` is the `ct` of the recovery wrapper the user
+   * agreed to replace; missing when there was none.
+   */
+  | { op: 'setRecovery'; wrapper: RecoveryWrapper; replaces?: string }
 
 /** A pending operation as stored in IndexedDB (seq orders them and marks what was pushed). */
 export type PendingVaultOp = VaultOp & { seq: number }
@@ -22,6 +35,11 @@ export interface MergeResult {
   vault: VaultFile
   /** Things the user should know, e.g. a passphrase change that lost to a newer one. */
   notes: string[]
+  /**
+   * Recovery words made here lost to ones another device had already set up: those stay, and the
+   * words written down here don't work.
+   */
+  recoveryWordsLost: boolean
 }
 
 function passphraseOf(vault: VaultFile): PassphraseWrapper | undefined {
@@ -46,6 +64,7 @@ export function applyVaultOps(
   now: Date = new Date(),
 ): MergeResult {
   const notes: string[] = []
+  let recoveryWordsLost = false
   let wrappers = [...base.wrappers]
   // Give a Phase 1 passphrase wrapper its effective time, so later comparisons stay correct
   // once the vault's updatedAt moves on for other reasons.
@@ -77,7 +96,25 @@ export function applyVaultOps(
         (w) =>
           w.type === 'passphrase' || w.type === 'recovery' || (w as { id?: unknown }).id !== op.id,
       )
+    } else if (op.op === 'setRecovery') {
+      const current = wrappers.find((w) => w.type === 'recovery') as RecoveryWrapper | undefined
+      if (current && current.ct !== op.wrapper.ct && current.ct !== op.replaces) {
+        recoveryWordsLost = true
+        continue
+      }
+      // The latest words made here are the ones that count.
+      recoveryWordsLost = false
+      if (current?.ct === op.wrapper.ct) continue
+      wrappers = wrappers.filter((w) => w.type !== 'recovery')
+      const at = wrappers.findIndex((w) => w.type === 'passphrase') + 1
+      wrappers.splice(at, 0, op.wrapper)
     }
+  }
+  if (recoveryWordsLost) {
+    notes.push(
+      'Another device had already set up recovery words for this diary. Those still work; the ' +
+        'ones you made on this device do not.',
+    )
   }
   const changed = JSON.stringify(wrappers) !== JSON.stringify(base.wrappers)
   return {
@@ -87,6 +124,7 @@ export function applyVaultOps(
       wrappers,
     },
     notes,
+    recoveryWordsLost,
   }
 }
 

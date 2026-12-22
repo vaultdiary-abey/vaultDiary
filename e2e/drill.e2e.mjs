@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'nod
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { createDiary, saveRecoveryWords } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -69,22 +70,8 @@ await cdp.send('WebAuthn.addVirtualAuthenticator', {
 })
 
 console.log('Build a vault with every Phase 2 feature')
-await page.getByRole('button', { name: 'Sign in with Google' }).click()
-await page.getByRole('button', { name: 'Create new vault' }).click()
-await page.getByRole('button', { name: 'Start' }).click()
-await page.getByLabel('Passphrase', { exact: true }).fill(PASS)
-await page.getByLabel('Repeat passphrase').fill(PASS)
-await page.getByRole('button', { name: 'Continue' }).click()
-await page.locator('.word-grid li').first().waitFor()
-const words = (await page.locator('.word-grid li').allInnerTexts()).map((t) => t.split(/\s+/).pop())
-await page.getByLabel('I have written down').check()
-await page.getByRole('button', { name: 'Continue' }).click()
-const labels = await page.locator('label[for^="cw"]').allInnerTexts()
-for (const [i, label] of labels.entries()) {
-  await page.locator(`#cw${i}`).fill(words[Number(label.replace(/\D/g, '')) - 1])
-}
-await page.getByRole('button', { name: 'Create vault' }).click()
-await page.getByRole('heading', { name: 'Today' }).waitFor()
+await createDiary(page, PASS)
+const words = await saveRecoveryWords(page, PASS)
 
 // Passkey
 await page.getByRole('link', { name: 'Settings' }).click()

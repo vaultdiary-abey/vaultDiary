@@ -102,6 +102,58 @@ export function PassphraseInput(props: {
   )
 }
 
+/**
+ * Goes first in every form that asks for the diary's passphrase. Password managers save and find
+ * a passphrase by its user name, and can hold two for this site: the passphrase ("Vault Diary",
+ * the name the iPhone app uses) and the recovery words. Naming the one that is wanted makes them
+ * offer the passphrase, and gives them a user name field so no other text box gets filled.
+ */
+export function PassphraseUser() {
+  return (
+    <input
+      className="sr-only"
+      type="text"
+      name="username"
+      autoComplete="username"
+      value="Vault Diary"
+      readOnly
+      tabIndex={-1}
+      aria-hidden="true"
+    />
+  )
+}
+
+/** The primary button with its own quiet working state, so nothing around it moves. */
+export function WorkingButton(props: {
+  busy: boolean
+  disabled: boolean
+  label: string
+  busyLabel: string
+}) {
+  return (
+    <>
+      <button
+        className="primary big gate-primary"
+        type="submit"
+        disabled={props.disabled || props.busy}
+        aria-busy={props.busy}
+      >
+        {props.busy ? (
+          <>
+            <span className="spinner spinner-on-accent" aria-hidden="true" />
+            {props.busyLabel}
+          </>
+        ) : (
+          props.label
+        )}
+      </button>
+      <p className="sr-only" role="status">
+        {props.busy ? props.busyLabel : ''}
+      </p>
+    </>
+  )
+}
+
 export function ProgressBar({ value, max }: { value: number; max: number }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
   return (

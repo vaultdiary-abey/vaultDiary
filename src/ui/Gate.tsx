@@ -1,29 +1,37 @@
 // The look of the screens before the diary is open (sign in, create vault, unlock): one calm
 // centred card with the logo; on desktop a narrow side panel with a pothos vine.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Icon } from './icons'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
-/** The Vault Diary mark: a rounded vault with a pothos leaf inside. Inline SVG, decorative. */
+/**
+ * The Vault Diary mark, "Leaf key": a key whose handle is a leaf, the vein cut out. Inline SVG,
+ * decorative. The app icons use the same drawing (public/favicon.svg).
+ */
 export function Logo({ size = 40, className = '' }: { size?: number; className?: string }) {
+  const mask = useId()
   return (
     <svg
       className={`logo-mark ${className}`.trim()}
       width={size}
       height={size}
-      viewBox="0 0 40 40"
+      viewBox="0 0 100 100"
       aria-hidden="true"
       focusable="false"
     >
-      <rect className="logo-vault" x="2" y="2" width="36" height="36" rx="11" />
-      <circle className="logo-dial" cx="20" cy="20" r="12.5" />
-      <g transform="translate(20 21) rotate(-35) scale(0.82)">
-        <path
-          className="logo-leaf"
-          d="M-9 0C-9-5.5-4.5-8.4 0-6.2 4.5-8.4 9-5.5 9 0 9 5 5 8.7 0 12-5 8.7-9 5-9 0Z"
-        />
-        <path className="logo-vein" d="M0-5.8V9.5" />
+      <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+        <rect width="100" height="100" fill="#fff" />
+        <g stroke="#000" strokeLinecap="round">
+          <path d="M50 17V55" strokeWidth="2.4" />
+          <path d="M50 31 57.5 25.5M50 41 43 35.5" strokeWidth="1.8" />
+        </g>
+      </mask>
+      <g transform="translate(50 50) rotate(-35) scale(0.92) translate(-51 -49)">
+        <g mask={`url(#${mask})`}>
+          <path d="M50 8C69 20 71 41 50 54 29 41 31 20 50 8Z" />
+          <rect x="46.75" y="51" width="6.5" height="39" rx="3.25" />
+          <rect x="52" y="71" width="10" height="5.5" rx="1.6" />
+          <rect x="52" y="80.5" width="6.5" height="5.5" rx="1.6" />
+        </g>
       </g>
-      <path className="logo-stem" d="M17.1 16.8C16.2 14.4 16.8 12.2 18.6 10.6" />
     </svg>
   )
 }
@@ -91,7 +99,7 @@ function leaveGhost(page: HTMLElement) {
     field.value = ''
   }
   // No duplicate ids or label links in the document while it fades.
-  for (const el of ghost.querySelectorAll('[id], label[for]')) {
+  for (const el of ghost.querySelectorAll('[id]:not(mask), label[for]')) {
     el.removeAttribute('id')
     el.removeAttribute('for')
   }
@@ -165,30 +173,7 @@ export function GateLayout({
   )
 }
 
-/** "1 Passphrase → 2 Recovery words → 3 Confirm", with the current step marked. */
-export function GateSteps({ current }: { current: 0 | 1 | 2 | 3 }) {
-  const steps = ['Passphrase', 'Recovery words', 'Confirm']
-  return (
-    <ol className="gate-steps" aria-label="Steps to create your vault">
-      {steps.map((label, i) => {
-        const n = i + 1
-        const state = n < current ? 'done' : n === current ? 'current' : 'todo'
-        return (
-          <li
-            key={label}
-            className={`gate-step ${state}`}
-            aria-current={state === 'current' ? 'step' : undefined}
-          >
-            <span className="gate-step-num" aria-hidden="true">
-              {state === 'done' ? <Icon name="check" size={14} /> : n}
-            </span>
-            <span className="gate-step-label">
-              {label}
-              {state === 'done' && <span className="sr-only"> (done)</span>}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
-  )
+/** "Step 1 of 2" while a new diary is made. */
+export function GateStep({ current }: { current: 1 | 2 }) {
+  return <p className="gate-step">Step {current} of 2</p>
 }

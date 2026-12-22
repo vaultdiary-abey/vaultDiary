@@ -22,6 +22,14 @@ export class WrongSecretError extends Error {
   }
 }
 
+/** No recovery words were set up for this vault (FORMAT.md revision 5: they are optional). */
+export class NoRecoveryWordsError extends FormatError {
+  constructor() {
+    super('No recovery words were set up for this diary, so only your passphrase can open it.')
+    this.name = 'NoRecoveryWordsError'
+  }
+}
+
 /** The recovery words are malformed (unknown word, wrong count, bad checksum). */
 export class RecoveryPhraseError extends Error {
   constructor(message: string) {

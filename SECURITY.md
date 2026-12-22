@@ -36,8 +36,10 @@ What this does and doesn't rely on:
 - A passkey is only as strong as the account that syncs it (your Apple ID or Google account)
   and the device screen lock. Anyone who can unlock your phone and use its passkeys can open
   the diary on that phone, just as they could if the diary were unlocked.
-- Passkeys are an extra way in, never the only one. The passphrase and the 24 recovery words
-  always keep working, and the recovery tools only use those.
+- Passkeys are an extra way in, never the only one. The passphrase always keeps working, and
+  so do the 24 recovery words once they are set up; the recovery tools only use those.
+- Recovery words are optional. Showing them needs the passphrase or a passkey again, they are
+  never stored, and words set up on one device are never silently replaced by another.
 - A new passkey slot is saved only after a test unwrap with a freshly obtained PRF output
   succeeds. Removing a slot removes it from `vault.json` (and, where the browser supports it,
   tells the password manager the passkey is no longer used). A removed slot can't be revived
