@@ -2,7 +2,7 @@
 //   APP_URL=http://localhost:4174/ node e2e/plant.e2e.mjs   (production-like build)
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { createDiary } from './setup.mjs'
+import { createDiary, openSettings } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -136,7 +136,7 @@ assert(
 await page.emulateMedia({ media: 'screen' })
 
 console.log('Setting off')
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Appearance')
 await page.getByLabel('Timeline plant').uncheck()
 await page.getByRole('link', { name: 'Timeline' }).click()
 await page.locator('.entry-card').first().waitFor()
@@ -145,7 +145,7 @@ assert(
   (await page.locator('.entry-list .plain-group .entry-card').count()) === 4,
   'the plain Timeline layout',
 )
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Appearance')
 await page.getByLabel('Timeline plant').check()
 
 assert(errors.length === 0, `no page errors (${errors.join(' | ')})`)

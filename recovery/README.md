@@ -6,8 +6,8 @@ here: they only work inside the app, on the site where they were made.)
 
 First get the encrypted files onto your computer:
 
-- **From a backup:** the `VaultDiary-backup-YYYY-MM-DD.zip` made in the app (web app: Settings →
-  Backup and recovery → Download encrypted backup (.zip)). Make one now and then and keep it
+- **From an encrypted copy:** the `VaultDiary-backup-YYYY-MM-DD.zip` made in the app (web app: Settings →
+  Copies and export → Download encrypted copy (.zip)). Make one now and then and keep it
   somewhere safe.
 - The apps keep the diary in a hidden, private area of your own Google Drive that only Vault
   Diary can use, so it can't be downloaded from drive.google.com. A `VaultDiary` folder (or

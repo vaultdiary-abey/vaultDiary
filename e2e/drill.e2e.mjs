@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'nod
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { createDiary, saveRecoveryWords } from './setup.mjs'
+import { createDiary, openSettings, saveRecoveryWords } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -74,7 +74,7 @@ await createDiary(page, PASS)
 const words = await saveRecoveryWords(page, PASS)
 
 // Passkey
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Security')
 await page.getByRole('button', { name: 'Add passkey' }).click()
 await page.getByLabel('Your passphrase').fill(PASS)
 await page.getByRole('button', { name: 'Continue' }).click()
@@ -82,6 +82,7 @@ await page.getByRole('button', { name: 'Create passkey' }).click()
 await page.getByRole('button', { name: 'Confirm with passkey' }).click()
 await page.locator('.passkey-list li').waitFor()
 // Template
+await openSettings(page, 'Writing')
 await page.getByRole('link', { name: 'Manage templates' }).click()
 await page.getByRole('link', { name: 'New template' }).click()
 await page.getByLabel('Template name').fill('Evening')
@@ -135,7 +136,7 @@ await page.waitForTimeout(1200)
 await page.getByRole('button', { name: 'Done' }).click()
 await page.getByRole('heading', { name: / · Entry 2$/ }).waitFor()
 // Wait until everything is on (the fake) Drive.
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page)
 await page.locator('.badge', { hasText: 'Synced' }).waitFor({ timeout: 60000 })
 await page.waitForFunction(() => !document.querySelector('.uploads'), null, { timeout: 60000 })
 assert(
@@ -143,13 +144,15 @@ assert(
   'vault built: passkey, template, tags, mood, voice note, video, photo, PDF, 4 MiB+ file',
 )
 
+await openSettings(page, 'Copies')
+
 console.log('A first backup (Phase 3: its date is stored encrypted in settings.vds)')
 await Promise.all([
   page.waitForEvent('download', { timeout: 60000 }),
-  page.getByRole('button', { name: /encrypted backup/ }).click(),
+  page.getByRole('button', { name: /encrypted copy/ }).click(),
 ])
 assert(
-  (await page.getByTestId('last-backup').innerText()).startsWith('Last encrypted backup:'),
+  (await page.getByTestId('last-backup').innerText()).startsWith('Last encrypted copy:'),
   'the backup date is recorded',
 )
 await page.locator('.badge', { hasText: 'Synced' }).waitFor({ timeout: 60000 })
@@ -157,7 +160,7 @@ await page.locator('.badge', { hasText: 'Synced' }).waitFor({ timeout: 60000 })
 console.log('Encrypted backup, then clear the browser')
 const [dl] = await Promise.all([
   page.waitForEvent('download', { timeout: 60000 }),
-  page.getByRole('button', { name: /encrypted backup/ }).click(),
+  page.getByRole('button', { name: /encrypted copy/ }).click(),
 ])
 const zip = join(work, 'backup.zip')
 await dl.saveAs(zip)

@@ -3,7 +3,7 @@
 //   APP_URL=http://localhost:4174/ node e2e/location.e2e.mjs   (production-like build)
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { createDiary } from './setup.mjs'
+import { createDiary, openSettings } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -162,7 +162,7 @@ assert(
   'tapping it shows those entries',
 )
 
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Writing')
 const places = page.locator('.place-list')
 await places.getByText('Home', { exact: true }).waitFor()
 assert(true, 'Settings → Places lists the saved place')
@@ -182,7 +182,7 @@ assert(
 )
 
 console.log('Export')
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Copies')
 const exportCard = page.locator('.card.export')
 await exportCard.getByRole('button', { name: 'Everything' }).click()
 assert(
@@ -224,6 +224,8 @@ assert(
 )
 await page.getByRole('button', { name: 'Close', exact: true }).click()
 
+await openSettings(page, 'About')
+await page.getByRole('heading', { name: 'About', exact: true }).waitFor()
 assert(
   await page
     .locator('.card', { hasText: 'GeoNames' })
@@ -267,7 +269,7 @@ await page2.waitForTimeout(800)
 assert(!(await page2.locator('.loc-ask').count()), "after a denial it doesn't ask again")
 // The phone editor is full screen (no tab bar): leave it with Done.
 await page2.getByRole('button', { name: 'Done' }).click()
-await page2.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page2, 'Writing')
 const off = page2.getByTestId('location-off')
 await off.waitFor()
 assert((await off.innerText()).includes('Location off'), 'Settings shows "Location off"')

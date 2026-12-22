@@ -9,9 +9,19 @@ export async function createDiary(page, passphrase) {
   await page.getByRole('heading', { name: 'Today' }).waitFor({ timeout: 60000 })
 }
 
+/** Settings, or one of its pages: 'Security', 'Writing', 'Appearance', 'Storage', 'Copies', 'About'. */
+export async function openSettings(page, name) {
+  await page.locator('.nav-tabs').getByRole('link', { name: 'Settings' }).click()
+  if (!name) return
+  await page
+    .getByRole('navigation', { name: 'Settings pages' })
+    .getByRole('link', { name: new RegExp(`^${name}`) })
+    .click()
+}
+
 /** Settings → Recovery words, all the way through. Returns the 24 words; ends in Settings. */
 export async function saveRecoveryWords(page, passphrase) {
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await openSettings(page, 'Security')
   await page.getByRole('button', { name: /^(Save your|Replace) recovery words$/ }).click()
   const sheet = page.getByRole('dialog', { name: 'Recovery words' })
   await sheet.getByLabel('Your passphrase').fill(passphrase)

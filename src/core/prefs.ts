@@ -130,6 +130,15 @@ export function clearRecoveryPrefs(): void {
   remove('vd.recoveryWordsLost')
 }
 
+/** "Don't show this again" on the note that a shared entry is not encrypted. */
+export function getShareWarned(): boolean {
+  return read('vd.shareWarned') === 'yes'
+}
+
+export function setShareWarned(): void {
+  write('vd.shareWarned', 'yes')
+}
+
 /** Evening writing nudge: "HH:MM" (24 h) after which the Today view nudges, or "off". */
 export const DEFAULT_NUDGE_TIME = '20:00'
 

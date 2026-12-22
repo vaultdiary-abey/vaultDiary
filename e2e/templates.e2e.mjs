@@ -2,7 +2,7 @@
 //   APP_URL=http://localhost:4174/ node e2e/templates.e2e.mjs   (production-like build)
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { createDiary } from './setup.mjs'
+import { createDiary, openSettings } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -68,7 +68,7 @@ await page.getByRole('button', { name: 'Done' }).click()
 await page.locator('.markdown blockquote').waitFor()
 
 console.log('Templates')
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Writing')
 await page.getByRole('link', { name: 'Manage templates' }).click()
 await page.getByRole('link', { name: 'New template' }).click()
 await page.getByLabel('Template name').fill('Gratitude')
@@ -98,7 +98,7 @@ console.log('Prompt switch')
 await page.getByRole('link', { name: 'Today' }).click()
 await page.getByRole('button', { name: 'Hide prompts' }).click()
 await page.locator('.prompt-card').waitFor({ state: 'detached' })
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Writing')
 assert(
   !(await page.getByLabel('Show a writing prompt on the Today page').isChecked()),
   'Hide prompts turns the setting off',

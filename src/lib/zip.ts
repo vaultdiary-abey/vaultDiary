@@ -36,11 +36,13 @@ function dosDateTime(d: Date): { time: number; date: number } {
 }
 
 const LIMIT = 0xffffffff
+/** Files adding up to this much or more can't go into one zip (no ZIP64). */
+export const MAX_ZIP_BYTES = LIMIT
 
 export class ZipLimitError extends Error {
   constructor() {
     super(
-      'The backup is larger than 4 GiB or has more than 65 535 files, which this zip writer does not support.',
+      'This is more than 4 GB or more than 65,535 files, which is more than one .zip can hold here.',
     )
     this.name = 'ZipLimitError'
   }

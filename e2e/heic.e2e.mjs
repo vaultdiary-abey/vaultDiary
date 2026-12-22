@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'nod
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createDiary } from './setup.mjs'
+import { createDiary, openSettings } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -143,7 +143,7 @@ const origPath = join(work, 'orig.heic')
 await orig.saveAs(origPath)
 assert(readFileSync(origPath).equals(HEIC), 'Download gives the original HEIC')
 await viewer.getByRole('button', { name: 'Close' }).click()
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Storage')
 assert(
   /can't read HEIC photos/.test(await page.getByTestId('viewcopy-status').innerText()),
   'Settings explains that this browser can’t make viewing copies',
@@ -152,7 +152,7 @@ await waitUploads()
 
 console.log('On a browser that can decode HEIC (simulated iPhone)')
 await heicMode(true)
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Storage')
 await page.getByTestId('viewcopy-status').getByText('1 HEIC photo without a viewing copy').waitFor()
 await page.getByRole('button', { name: 'Make viewing copies for older photos' }).click()
 await page
@@ -162,7 +162,7 @@ await page
 assert(true, '"Make viewing copies for older photos" makes one for the old photo')
 await page.screenshot({ path: `${SHOTS}/c1-viewcopies.png`, fullPage: true })
 await newEntry('New HEIC photo', [{ name: 'IMG_0200.HEIC', mimeType: 'image/heic', buffer: HEIC }])
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Storage')
 await page
   .getByTestId('viewcopy-status')
   .getByText('Every HEIC photo has a viewing copy.')
@@ -213,7 +213,7 @@ await vviewer.getByRole('button', { name: 'Close' }).click()
 await waitUploads()
 
 console.log('Exports and recovery include the viewing copies')
-await page.getByRole('link', { name: 'Settings' }).click()
+await openSettings(page, 'Copies')
 const exportCard = page.locator('.card.export')
 await exportCard.getByRole('button', { name: 'Everything' }).click()
 await exportCard.getByRole('button', { name: 'Export…' }).click()
@@ -251,7 +251,7 @@ await page.getByRole('button', { name: 'Close', exact: true }).click()
 
 const [bk] = await Promise.all([
   page.waitForEvent('download', { timeout: 60000 }),
-  page.getByRole('button', { name: /encrypted backup/ }).click(),
+  page.getByRole('button', { name: /encrypted copy/ }).click(),
 ])
 const backup = join(work, 'backup.zip')
 await bk.saveAs(backup)
