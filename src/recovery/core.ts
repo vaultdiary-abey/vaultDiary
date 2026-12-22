@@ -60,7 +60,12 @@ export async function collect(files: InputFile[]): Promise<Collected> {
     }
     try {
       for (const entry of await readZip(f.blob)) {
-        queue.push({ path: `${f.path}/${entry.path}`, blob: await zipEntryBlob(f.blob, entry) })
+        const path = `${f.path}/${entry.path}`
+        try {
+          queue.push({ path, blob: await zipEntryBlob(f.blob, entry) })
+        } catch (e) {
+          out.problems.push(`${path}: ${(e as Error).message}`)
+        }
       }
     } catch (e) {
       out.problems.push(`${f.path}: ${(e as Error).message}`)
@@ -168,8 +173,18 @@ export async function decryptAll(
   return { entries, outputs, problems }
 }
 
-export async function outputsToZip(outputs: RecoveryOutput[]): Promise<Blob> {
+/** `onProgress` counts bytes. */
+export async function outputsToZip(
+  outputs: RecoveryOutput[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<Blob> {
+  const total = outputs.reduce((n, o) => n + o.blob.size, 0)
+  let done = 0
   const zip = new ZipWriter()
-  for (const o of outputs) await zip.add(`VaultDiary-recovered/${o.path}`, o.blob)
+  for (const o of outputs) {
+    onProgress?.(done, total)
+    await zip.add(`VaultDiary-recovered/${o.path}`, o.blob)
+    done += o.blob.size
+  }
   return zip.finish()
 }

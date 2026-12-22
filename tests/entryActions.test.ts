@@ -14,7 +14,7 @@ import { FakeDrive } from '../src/drive/fake'
 import { createVaultFolder, type VaultLocation } from '../src/drive/vaultFolder'
 import { decidePaste, nameClipboardImage } from '../src/lib/incoming'
 import { entryAsText, readableText } from '../src/lib/plainEntry'
-import { readZip, ZipLimitError } from '../src/lib/zip'
+import { readZip } from '../src/lib/zip'
 import { defaultTitle, newEntry, type Entry } from '../src/model/entry'
 import { KV, VaultDB } from '../src/storage/db'
 import { SyncEngine } from '../src/sync/sync'
@@ -226,13 +226,13 @@ describe('encrypted copy', () => {
     expect((await plan(b)).missing).toEqual([])
   })
 
-  it('says a copy is too large before downloading anything', async () => {
+  it('does not stop at 4 GB: such a copy is downloaded and made (ZIP64)', async () => {
     let fetched = 0
     const huge: CopyItem = { from: 'drive', id: 'x', path: 'VaultDiary/x', size: 5 * 1024 ** 3 }
     const p = { items: [huge], bytes: huge.size, missing: [], missingBytes: 0 }
-    const get = async () => (fetched++, new Blob([]))
-    await expect(buildEncryptedCopy(p, get, 4, () => {})).rejects.toThrow(ZipLimitError)
-    expect(fetched).toBe(0)
+    const get = async () => (fetched++, new Blob(['x']))
+    expect(await readZip(await buildEncryptedCopy(p, get, 4, () => {}))).toHaveLength(1)
+    expect(fetched).toBe(1)
   })
 
   it('describes what is missing', () => {

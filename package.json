@@ -20,6 +20,7 @@
     "test:watch": "vitest",
     "test:py": "python3 -m unittest discover -s recovery -p 'test_*.py' -v",
     "fixture": "vitest run --config vitest.fixture.config.ts",
+    "test:large": "node e2e/large-copies.e2e.mjs",
     "test:e2e": "node e2e/recovery.e2e.mjs && node e2e/app.e2e.mjs && node e2e/recovery-words.e2e.mjs && node e2e/passkey.e2e.mjs && node e2e/media.e2e.mjs && node e2e/insights.e2e.mjs && node e2e/entry-actions.e2e.mjs && node e2e/templates.e2e.mjs && node e2e/extras.e2e.mjs && node e2e/stream.e2e.mjs && node e2e/heic.e2e.mjs && node e2e/drill.e2e.mjs && node e2e/location.e2e.mjs && node e2e/plant.e2e.mjs"
   },
   "dependencies": {

@@ -17,7 +17,7 @@ export interface DateRange {
   to: string
 }
 
-/** The zip writer has no ZIP64. */
+/** A limit on plain-text exports only; the zip writer itself can go past 4 GB (ZIP64). */
 export const MAX_EXPORT_BYTES = 4 * 1024 * 1024 * 1024 - 64 * 1024 * 1024
 
 export function inRange(date: string, range: DateRange): boolean {

@@ -474,6 +474,11 @@ The app's "Encrypted backup" is a standard zip (stored, no compression, UTF-8 na
 `VaultDiary/vault.json`, `VaultDiary/index.vdi`, `VaultDiary/entries/*.vde` and
 `VaultDiary/files/*.vdf` exactly as they are on Drive. It contains no plaintext.
 
+A backup that doesn't fit a classic zip uses ZIP64: a file of 4 GiB or more, an offset beyond
+4 GiB, or 65,535 files or more. Only values that don't fit move to ZIP64 fields; every other backup
+is unchanged. Readers must support both and refuse a backup whose end record or file list is missing
+or damaged.
+
 ## 7. Versioning
 
 A future incompatible change will use a new magic (`VDV2`) and/or `v: 2`. Version 1 readers must

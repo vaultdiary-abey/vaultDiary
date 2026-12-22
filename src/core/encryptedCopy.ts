@@ -3,7 +3,7 @@
 // neither in Drive nor here (still on another device) are known before anything is downloaded.
 import type { DriveClient } from '../drive/types'
 import type { VaultLocation } from '../drive/vaultFolder'
-import { MAX_ZIP_BYTES, ZipLimitError, ZipWriter } from '../lib/zip'
+import { readZip, ZipWriter } from '../lib/zip'
 import { mediaKind } from '../media/kind'
 import type { Attachment } from '../model/entry'
 import type { VaultDB } from '../storage/db'
@@ -87,10 +87,9 @@ export async function buildEncryptedCopy(
   parallel: number,
   onProgress: (done: number, total: number) => void,
 ): Promise<Blob> {
-  // Known too large: say so now instead of after downloading everything.
-  if (plan.bytes >= MAX_ZIP_BYTES) throw new ZipLimitError()
   const { items } = plan
   const zip = new ZipWriter()
+  const sizes: number[] = []
   const pending: Promise<Blob>[] = []
   let next = 0
   let done = 0
@@ -101,11 +100,19 @@ export async function buildEncryptedCopy(
       download.catch(() => {}) // a failure is reported when its turn comes
       pending.push(download)
     }
-    await zip.add(item.path, await pending.shift()!)
+    const blob = await pending.shift()!
+    await zip.add(item.path, blob)
+    sizes.push(blob.size)
     done++
   }
   onProgress(done, items.length)
-  return zip.finish()
+  const copy = zip.finish()
+  // Only a copy whose file list reads back complete is handed over and counts as the last one.
+  const made = await readZip(copy)
+  if (made.length !== sizes.length || made.some((e, i) => e.size !== sizes[i])) {
+    throw new Error("The encrypted copy didn't come out complete. Please try again.")
+  }
+  return copy
 }
 
 /** "3 photos and 1 video", "2 files". */
