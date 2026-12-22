@@ -3,9 +3,6 @@ import type { StorageReport } from '../../core/controller'
 import {
   AUTO_LOCK_CHOICES,
   getAutoLockMinutes,
-  getMaxVideoMinutes,
-  MAX_VIDEO_CHOICES,
-  setMaxVideoMinutes,
   getTheme,
   getAccent,
   getDots,
@@ -27,7 +24,7 @@ import {
 } from '../../core/prefs'
 import { passphraseProblem } from '../../crypto/vault'
 import { formatBytes } from '../../lib/download'
-import { Card, ErrorNote, PageBar, PassphraseInput, Spinner } from '../components'
+import { Card, ErrorNote, PageBar, PassphraseInput, PassphraseUser, Spinner } from '../components'
 import { Icon, type IconName } from '../icons'
 import { useController } from '../controllerContext'
 import { liveTemplates, setAddLocation, setShowPrompts } from '../../model/settings'
@@ -39,13 +36,13 @@ import { Passkeys } from './Passkeys'
 import { ExportCard } from './Export'
 import { ViewCopies } from './ViewCopies'
 import { BackupProgress, BackupReminder } from '../Reminders'
+import { RecoveryWordsCard, WordsFirst } from '../RecoveryWords'
 import { useBackup, useLastBackup } from '../useBackup'
 import { UploadsList } from './UploadsList'
 
 function Preferences() {
   const [minutes, setMinutes] = useState(getAutoLockMinutes)
   const [theme, setThemeState] = useState<Theme>(getTheme)
-  const [maxVideo, setMaxVideo] = useState(getMaxVideoMinutes)
   const [accent, setAccentState] = useState<Accent>(getAccent)
   const [dots, setDotsState] = useState(getDots)
   const [plant, setPlantState] = useState(getTimelinePlant)
@@ -170,27 +167,6 @@ function Preferences() {
           )}
           <p className="hint">A gentle banner on the Today view. No notifications are sent.</p>
         </div>
-        <div className="field setting">
-          <label htmlFor="maxvideo">Longest video to record</label>
-          <select
-            id="maxvideo"
-            value={maxVideo}
-            onChange={(e) => {
-              const n = Number(e.target.value)
-              setMaxVideo(n)
-              setMaxVideoMinutes(n)
-            }}
-          >
-            {MAX_VIDEO_CHOICES.map((n) => (
-              <option key={n} value={n}>
-                {n} {n === 1 ? 'minute' : 'minutes'}
-              </option>
-            ))}
-          </select>
-          <p className="hint">
-            Recording stops by itself at this length. Video is roughly 20 MB a minute.
-          </p>
-        </div>
       </Card>
     </>
   )
@@ -229,10 +205,11 @@ function ChangePassphrase() {
     <Card id="set-passphrase">
       <h2>Change passphrase</h2>
       <p className="muted small">
-        Only the key wrapper in vault.json changes; your entries are not re-encrypted. Your recovery
-        words and passkeys keep working.
+        Only the key wrapper in vault.json changes; your entries are not re-encrypted. Your passkeys
+        and recovery words keep working.
       </p>
       <form className="stack" onSubmit={submit}>
+        <PassphraseUser />
         <PassphraseInput
           id="cp0"
           label="Current passphrase"
@@ -523,7 +500,9 @@ function SyncDetails() {
 
 function DangerZone() {
   const c = useController()
+  const [asking, setAsking] = useState(false)
   const forget = async () => {
+    setAsking(false)
     const pending = (c.sync?.status.pendingEntries ?? 0) + c.uploads.items().length
     const warning = pending
       ? `${pending} change(s) have not reached Google Drive yet and will be LOST. `
@@ -543,9 +522,19 @@ function DangerZone() {
         Deletes the offline copy from this browser and signs out of Google. Your diary stays in
         Google Drive.
       </p>
-      <button className="ghost danger" onClick={() => void forget()}>
+      <button
+        className="ghost danger"
+        onClick={() => (c.hasRecoveryWords || c.readOnly ? void forget() : setAsking(true))}
+      >
         Remove vault from this device
       </button>
+      {asking && (
+        <WordsFirst
+          text="Your diary has no recovery words yet. After removing it, only your passphrase can open it again."
+          onContinue={() => void forget()}
+          onCancel={() => setAsking(false)}
+        />
+      )}
     </Card>
   )
 }
@@ -556,7 +545,7 @@ const SECTIONS: { id: string; label: string; icon: IconName }[] = [
   { id: 'set-writing', label: 'Writing', icon: 'edit' },
   { id: 'set-location', label: 'Location and places', icon: 'pin' },
   { id: 'set-sync', label: 'Sync', icon: 'sync' },
-  { id: 'set-security', label: 'Passkeys and passphrase', icon: 'lock' },
+  { id: 'set-security', label: 'Security', icon: 'lock' },
   { id: 'set-storage', label: 'Storage', icon: 'cloudOk' },
   { id: 'set-backup', label: 'Backup and export', icon: 'download' },
   { id: 'set-about', label: 'About', icon: 'more' },
@@ -607,6 +596,7 @@ export function Settings() {
           <Places />
           <SyncDetails />
           <div id="set-security" className="settings-group">
+            {!c.readOnly && <RecoveryWordsCard />}
             <Passkeys />
             {!c.readOnly && <ChangePassphrase />}
           </div>

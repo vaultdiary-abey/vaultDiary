@@ -17,6 +17,7 @@ import { useController } from '../controllerContext'
 import { EntryCard } from '../EntryCard'
 import { itemData } from '../itemData'
 import { href } from '../router'
+import { RecoveryNotice } from '../RecoveryWords'
 import { VineList, type VineItem } from '../plant/Vine'
 import { Chip, EmptyState, PageBar } from '../components'
 import { Icon } from '../icons'
@@ -364,6 +365,9 @@ export function Timeline({
           )
         }
       />
+      <div className="tl-notice">
+        <RecoveryNotice />
+      </div>
       <div className="tl-tools">
         <label className="search-field">
           <Icon name="search" size={18} />

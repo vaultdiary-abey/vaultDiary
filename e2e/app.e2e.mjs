@@ -4,6 +4,7 @@
 // Screenshots go to e2e/screenshots/ (git-ignored).
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { createDiary, saveRecoveryWords } from './setup.mjs'
 
 // Playwright is not a project dependency; use a globally installed one (NODE_PATH) if present.
 const require = createRequire(import.meta.url)
@@ -50,41 +51,21 @@ const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage:
 
 console.log('Setup')
 await page.goto(URL)
-await page.getByRole('button', { name: 'Sign in with Google' }).click()
-// Hidden storage is empty: the create screen first warns about diaries on other devices.
+await page.getByRole('button', { name: 'Get started' }).click()
+// Hidden storage is empty: the create screen also warns about diaries on other devices.
 await page.getByTestId('create-notice').waitFor()
 assert(
   (await page.getByTestId('create-notice').textContent()).includes(
-    'Already use Vault Diary on another device? Open it there first.',
+    'Already use Vault Diary on another device? Open it there first',
   ),
   'create screen warns before starting an empty diary',
 )
-await page.getByRole('button', { name: 'Create new vault' }).click()
-await page.getByRole('button', { name: 'Start' }).click()
 await page.getByLabel('Passphrase', { exact: true }).fill('short')
 assert(await page.getByText('Use at least 10 characters').isVisible(), 'short passphrase rejected')
-await page.getByLabel('Passphrase', { exact: true }).fill(PASS)
-await page.getByLabel('Repeat passphrase').fill(PASS)
-await page.getByRole('button', { name: 'Continue' }).click()
-await page.locator('.word-grid li').first().waitFor()
-const words = (await page.locator('.word-grid li').allInnerTexts()).map((t) => t.split(/\s+/).pop())
-assert(words.length === 24, '24 recovery words shown')
-await shot('01-words')
-await page.getByLabel('I have written down').check()
-await page.getByRole('button', { name: 'Continue' }).click()
-const labels = await page.locator('label[for^="cw"]').allInnerTexts()
-assert(labels.length === 3, 'asked to confirm 3 words')
-for (const [i, label] of labels.entries()) {
-  const n = Number(label.replace(/\D/g, ''))
-  await page.locator(`#cw${i}`).fill(i === 0 ? 'wrong' : words[n - 1])
-}
-await page.getByRole('button', { name: 'Create vault' }).click()
-assert(await page.getByText("doesn't match").isVisible(), 'wrong confirmation word rejected')
-const n0 = Number(labels[0].replace(/\D/g, ''))
-await page.locator('#cw0').fill(words[n0 - 1].toUpperCase())
-await page.getByRole('button', { name: 'Create vault' }).click()
-await page.getByRole('heading', { name: 'Today' }).waitFor()
-assert(true, 'vault created, Today view shown')
+await shot('01-passphrase')
+await page.getByRole('button', { name: 'Cancel' }).click()
+await createDiary(page, PASS)
+assert(true, 'diary created with only a passphrase, Today view shown')
 await shot('02-today-empty')
 
 console.log('Write an entry with an attachment')
@@ -181,6 +162,9 @@ await page.locator('.badge', { hasText: 'Synced' }).waitFor({ timeout: 15000 })
 assert(true, 'synced after coming back online')
 
 console.log('Recovery words unlock forces a new passphrase')
+const words = await saveRecoveryWords(page, PASS)
+assert(words.length === 24, '24 recovery words shown')
+await page.getByRole('link', { name: 'Today' }).click()
 await page.getByRole('button', { name: 'Lock now' }).click()
 await page.getByRole('button', { name: /recovery words/ }).click()
 await page.getByLabel('Your 24 recovery words').fill(['abandon', ...words.slice(1)].join(' '))

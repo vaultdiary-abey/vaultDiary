@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { passphraseProblem } from '../../crypto/vault'
 import { canTryPasskey } from '../../core/webauthn'
-import { ErrorNote, PassphraseInput } from '../components'
+import { ErrorNote, PassphraseInput, PassphraseUser } from '../components'
 import { useController } from '../controllerContext'
 import { Icon } from '../icons'
 
@@ -37,6 +37,7 @@ export function Unlock() {
   const [via, setVia] = useState<'form' | 'passkey'>('form')
   const passkeyBusy = c.busy && via === 'passkey'
   const formBusy = c.busy && via === 'form'
+  const noWords = mode === 'words' && !c.hasRecoveryWords
 
   const passkeyUnlock = () => {
     // Called straight from the tap: Safari needs the user gesture for WebAuthn. A failure
@@ -60,7 +61,29 @@ export function Unlock() {
 
   const switchMode = () => {
     c.clearError()
+    setVia('form')
+    // Another device may have set words up since this one last synced.
+    if (mode === 'passphrase') void c.refreshVaultFromDrive()
     setMode(mode === 'passphrase' ? 'words' : 'passphrase')
+  }
+
+  if (noWords) {
+    return (
+      <>
+        <div className="gate-intro">
+          <h1>No recovery words</h1>
+          <p className="gate-lead" data-testid="no-words">
+            No recovery words were set up for this diary, so only your passphrase can open it.
+          </p>
+          {c.account?.email && <p className="gate-account">{c.account.email}</p>}
+        </div>
+        <ErrorNote message={c.error} onClose={() => c.clearError()} />
+        <button type="button" className="primary big gate-primary" onClick={switchMode}>
+          Use my passphrase instead
+        </button>
+        <DriveCheck />
+      </>
+    )
   }
 
   return (
@@ -70,23 +93,26 @@ export function Unlock() {
         <p className="gate-lead">
           {mode === 'passphrase'
             ? 'Your diary is locked. Enter your passphrase to open it.'
-            : 'Use the 24 recovery words you wrote down when you created your vault.'}
+            : 'Use the 24 recovery words you wrote down.'}
         </p>
         {c.account?.email && <p className="gate-account">{c.account.email}</p>}
       </div>
-      <form onSubmit={submit} className="stack gate-form" noValidate>
+      <form key={mode} onSubmit={submit} className="stack gate-form" noValidate>
         {mode === 'passphrase' ? (
-          <PassphraseInput
-            id="unlock-pass"
-            label="Passphrase"
-            value={passphrase}
-            onChange={setPassphrase}
-            autoComplete="current-password"
-            autoFocus
-            busy={c.busy}
-            describedBy={c.error ? 'unlock-error' : undefined}
-            invalid={!!c.error}
-          />
+          <>
+            <PassphraseUser />
+            <PassphraseInput
+              id="unlock-pass"
+              label="Passphrase"
+              value={passphrase}
+              onChange={setPassphrase}
+              autoComplete="current-password"
+              autoFocus
+              busy={c.busy}
+              describedBy={c.error ? 'unlock-error' : undefined}
+              invalid={!!c.error}
+            />
+          </>
         ) : (
           <div className="field">
             <label htmlFor="unlock-words">Your 24 recovery words</label>
@@ -115,6 +141,7 @@ export function Unlock() {
           {formBusy ? 'A short wait, on purpose: it slows down guessing.' : ''}
         </p>
       </form>
+      {mode === 'words' && c.error && !c.busy && <DriveCheck />}
       {passkeys.length > 0 && mode === 'passphrase' && (
         <div className="gate-alt">
           <span className="gate-or">or</span>
@@ -150,6 +177,23 @@ export function Unlock() {
   )
 }
 
+/** Words set up on another device work here only once this device has seen them. */
+function DriveCheck() {
+  const c = useController()
+  return (
+    <div className="gate-links">
+      <button
+        type="button"
+        className="link quiet-link"
+        disabled={c.busy || !c.online}
+        onClick={() => void c.checkDriveForWords()}
+      >
+        {c.busy ? 'Checking Google Drive…' : 'Set up on another device? Check Google Drive'}
+      </button>
+    </div>
+  )
+}
+
 export function ResetPassphrase() {
   const c = useController()
   const [p1, setP1] = useState('')
@@ -173,6 +217,7 @@ export function ResetPassphrase() {
         </p>
       </div>
       <form onSubmit={submit} className="stack gate-form">
+        <PassphraseUser />
         <PassphraseInput
           id="np1"
           label="New passphrase"

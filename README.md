@@ -15,7 +15,7 @@ A private, end-to-end encrypted diary that runs entirely in your browser and sto
   Markdown (.zip) or PDF (print view).
 - Timeline, month calendar, conflict-safe sync between devices.
 - Unlock with a passphrase, a passkey (Face ID, Touch ID, Apple or Google passkeys) or, if you
-  forget the passphrase, with 24 recovery words.
+  forget the passphrase, with 24 recovery words (saved when you like, with reminders until you do).
 - Two independent offline recovery tools: [`recovery/recovery.html`](recovery/) and
   [`recovery/recover.py`](recovery/recover.py).
 - No analytics, no trackers, no third-party scripts except Google's own sign-in library, and a
@@ -30,7 +30,7 @@ search, tags, insights and templates. Security notes: [SECURITY.md](SECURITY.md)
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Master key                 | 256 random bits made on your device at setup; only ever in memory while unlocked; wiped on lock or after 10 idle minutes.                                                   |
 | Passphrase                 | Argon2id (64 MiB, 3 passes) → key that wraps the master key in `vault.json`.                                                                                                |
-| Recovery words             | 24 BIP39 words = another 256-bit key (HKDF-SHA256) that also wraps the master key.                                                                                          |
+| Recovery words             | Optional: 24 BIP39 words = another 256-bit key (HKDF-SHA256) that also wraps the master key.                                                                                |
 | Passkeys (optional)        | WebAuthn PRF secret, released only after Face ID / Touch ID / screen lock → HKDF-SHA256 → wraps the master key.                                                             |
 | Every entry and attachment | Its own random key; AES-256-GCM in 4 MiB chunks; tampering, reordering or truncation is detected.                                                                           |
 | Google Drive               | Sees only random file names, sizes and times. Scope `drive.appdata`: the vault lives in Drive's hidden app data folder, and the app can't see any other file in your Drive. |

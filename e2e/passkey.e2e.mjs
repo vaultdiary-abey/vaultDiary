@@ -3,6 +3,7 @@
 //   node e2e/passkey.e2e.mjs    (URL defaults to http://localhost:5173/)
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { createDiary, readWords } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -54,25 +55,7 @@ async function open(browser, { prf = true, noWebAuthn = false } = {}) {
 }
 
 async function setupVault(page) {
-  await page.getByRole('button', { name: 'Sign in with Google' }).click()
-  await page.getByRole('button', { name: 'Create new vault' }).click()
-  await page.getByRole('button', { name: 'Start' }).click()
-  await page.getByLabel('Passphrase', { exact: true }).fill(PASS)
-  await page.getByLabel('Repeat passphrase').fill(PASS)
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await page.locator('.word-grid li').first().waitFor()
-  const words = (await page.locator('.word-grid li').allInnerTexts()).map((t) =>
-    t.split(/\s+/).pop(),
-  )
-  await page.getByLabel('I have written down').check()
-  await page.getByRole('button', { name: 'Continue' }).click()
-  const labels = await page.locator('label[for^="cw"]').allInnerTexts()
-  for (const [i, label] of labels.entries()) {
-    await page.locator(`#cw${i}`).fill(words[Number(label.replace(/\D/g, '')) - 1])
-  }
-  await page.getByRole('button', { name: 'Create vault' }).click()
-  await page.getByRole('heading', { name: 'Today' }).waitFor()
-  return words
+  await createDiary(page, PASS)
 }
 
 async function addPasskey(page, label) {
@@ -179,6 +162,23 @@ const [exported] = await Promise.all([
   exportCard.getByRole('button', { name: /Confirm with passkey/ }).click(),
 ])
 assert(/^VaultDiary-export-.*\.zip$/.test(exported.suggestedFilename()), 'export after Face ID')
+await page.getByRole('link', { name: 'Today' }).click()
+
+// Before the forced failure below: the virtual authenticator refuses every request after it.
+console.log('Recovery words, confirmed with the passkey')
+await page.getByRole('link', { name: 'Settings' }).click()
+await page.locator('.passkey-list li', { hasText: 'Test laptop' }).getByRole('button').click()
+// No recovery words yet: the passphrase would be the only way in, so the app asks first.
+await page
+  .getByRole('dialog', { name: 'Save your recovery words first?' })
+  .getByRole('button', { name: 'Save now' })
+  .click()
+const sheet = page.getByRole('dialog', { name: 'Recovery words' })
+await sheet.getByRole('button', { name: 'Use a passkey instead' }).click()
+assert((await readWords(sheet)).length === 24, 'the passkey can confirm making recovery words')
+await sheet.getByLabel("I've written these down").check()
+await sheet.getByRole('button', { name: 'Continue' }).click()
+await sheet.getByRole('button', { name: 'Done' }).click()
 await page.getByRole('link', { name: 'Today' }).click()
 
 console.log('Failure falls back to the passphrase with a clear message')

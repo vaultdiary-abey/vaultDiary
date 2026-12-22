@@ -215,6 +215,10 @@ class WrongSecret(Exception):
     """The passphrase or recovery words do not open this vault."""
 
 
+class NoRecoveryWords(RecoveryError):
+    """No recovery words were set up for this vault (FORMAT.md revision 5: they are optional)."""
+
+
 def _check_wordlist():
     digest = hashlib.sha256(("\n".join(WORDLIST) + "\n").encode()).hexdigest()
     if len(WORDLIST) != 2048 or digest != WORDLIST_SHA256:
@@ -378,7 +382,12 @@ def words_to_entropy(text):
 
 
 def unwrap_with_words(vault, words):
-    w = _wrapper(vault, "recovery")
+    try:
+        w = _wrapper(vault, "recovery")
+    except RecoveryError:
+        raise NoRecoveryWords(
+            "No recovery words were set up for this diary, so only your passphrase can open it."
+        ) from None
     kdf = w["kdf"]
     if kdf.get("name") != "hkdf-sha256":
         raise RecoveryError("Unsupported recovery KDF")
@@ -701,6 +710,9 @@ def recover(sources, out_dir, secret, use_words=False, log=print):
             break
         except WrongSecret as exc:
             last_error = exc
+        except NoRecoveryWords as exc:
+            # An older copy, from before the words were set up: another vault.json may have them.
+            last_error = last_error or exc
     if mk is None:
         raise last_error
 

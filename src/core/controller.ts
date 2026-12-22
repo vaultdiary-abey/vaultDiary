@@ -2,15 +2,18 @@
 // React reads state from here (see useController); nothing in here touches the DOM except the
 // idle/online listeners and file downloads.
 import { importMasterKey } from '../crypto/container'
-import { WrongSecretError } from '../crypto/errors'
+import { NoRecoveryWordsError, WrongSecretError } from '../crypto/errors'
 import {
   changePassphrase,
   createVault,
+  hasRecoveryWords,
+  makeRecoveryWords,
   parseVault,
   rewrapPassphrase,
   unlockWithPassphrase,
   unwrapWithPassphrase,
   unwrapWithRecoveryWords,
+  type NewRecoveryWords,
   type NewVault,
   type PassphraseWrapper,
   type VaultFile,
@@ -70,10 +73,20 @@ import { newEntry, type Attachment, type Entry } from '../model/entry'
 import { clearStoredDriveIds, KV, VaultDB } from '../storage/db'
 import { SyncEngine } from '../sync/sync'
 import { UploadQueue } from '../sync/uploads'
-import { recordVaultOps } from '../sync/vaultOps'
+import {
+  adoptRemoteVault,
+  recordVaultOps,
+  RecoveryWordsSetUpElsewhereError,
+} from '../sync/vaultOps'
 import { CLIENT_ID, FAKE_DRIVE, READ_ONLY } from './config'
 import { Emitter } from './emitter'
-import { getAutoLockMinutes, setLocationState } from './prefs'
+import {
+  clearRecoveryPrefs,
+  getAutoLockMinutes,
+  getRecoveryWordsLost,
+  setLocationState,
+  setRecoveryWordsLost,
+} from './prefs'
 import { VaultSession } from './session'
 
 export type Phase =
@@ -123,6 +136,8 @@ export const VAULT_EXISTS =
   'Your Google Drive already has a Vault Diary. Unlock it with its passphrase instead.'
 
 const PASSKEY_SETUP_TIMEOUT = 5 * 60_000
+/** How long making or checking recovery words waits for Google Drive's newest vault.json. */
+const VAULT_REFRESH_TIMEOUT = 8000
 const SYNC_INTERVAL = 3 * 60_000
 const LOCAL_CHANGE_DELAY = 2000
 
@@ -163,8 +178,14 @@ export class Controller extends Emitter {
   private searchLoading: Promise<SearchIndex> | null = null
   private searchTimer: ReturnType<typeof setTimeout> | null = null
   private searchSaveTimer: ReturnType<typeof setTimeout> | null = null
-  /** Set while the setup screens show the recovery words. */
+  /** A new diary that is not in Google Drive yet; kept so a retry saves the same one. */
   pendingSetup: NewVault | null = null
+  /** The "Save your recovery words" sheet is open. */
+  recoverySheetOpen = false
+  /** Recovery words on screen, from making them until the sheet closes. In memory only. */
+  newWords: NewRecoveryWords | null = null
+  /** Words made here lost to ones another device had set up; true until the user has seen it. */
+  recoveryWordsLost = getRecoveryWordsLost()
   /** A newer version of the app has been downloaded and is waiting. */
   updateAvailable = false
   private updater: (() => Promise<void>) | null = null
@@ -395,19 +416,34 @@ export class Controller extends Emitter {
 
   // ---------------------------------------------------------------- setup
 
-  async beginSetup(passphrase: string): Promise<string[]> {
+  /**
+   * Makes the new diary (without recovery words: those come later, see prepareRecoveryWords) and
+   * saves it to Google Drive. If saving fails, finishSetup tries again with the same diary.
+   */
+  async createDiary(passphrase: string): Promise<void> {
     this.set({ busy: true, error: null })
     try {
-      this.pendingSetup = await createVault(passphrase)
-      return this.pendingSetup.recoveryWords
-    } finally {
-      this.set({ busy: false })
+      this.pendingSetup = await createVault(passphrase, undefined, { withRecoveryWords: false })
+    } catch (e) {
+      this.set({ busy: false, error: (e as Error).message })
+      return
     }
+    await this.finishSetup()
   }
 
+  /** "Try again" after saving failed, from a tap: signs in again first if that ran out. */
+  async retrySetup(): Promise<void> {
+    if (!this.auth.hasToken()) {
+      await this.signIn()
+      if (!this.auth.hasToken()) return
+    }
+    await this.finishSetup()
+  }
+
+  /** Back to choosing a passphrase: the diary that wasn't saved is dropped. */
   cancelSetup() {
     this.pendingSetup = null
-    this.emit()
+    this.set({ error: null })
   }
 
   /** "Cancel" on the create-a-vault screen: nothing is created; back to the start, signed out. */
@@ -420,9 +456,10 @@ export class Controller extends Emitter {
   }
 
   /**
-   * Called once the user has confirmed the recovery words. Writes vault.json to a new
-   * VaultDiary folder in Drive's hidden storage, but first looks again: if a vault already
-   * exists there (made on another device meanwhile), it refuses and offers Unlock instead.
+   * Writes vault.json to a new VaultDiary folder in Drive's hidden storage, but first looks
+   * again: if a vault already exists there (made on another device meanwhile), it refuses and
+   * offers Unlock instead. If it is this very diary (an earlier try whose answer got lost), it
+   * opens.
    */
   async finishSetup(): Promise<void> {
     const pending = this.pendingSetup
@@ -431,9 +468,10 @@ export class Controller extends Emitter {
     try {
       const existing = await findVaultFolder(this.drive)
       if (existing?.vaultFile) {
-        this.pendingSetup = null
         await this.adoptFoundVault(existing.location, existing.vaultFile)
-        this.set({ phase: 'locked', error: VAULT_EXISTS })
+        this.pendingSetup = null
+        if (this.vault?.vaultId === pending.vault.vaultId) await this.openSession(pending.mk)
+        else this.set({ phase: 'locked', error: VAULT_EXISTS })
         return
       }
       // Always a new folder: one without vault.json (e.g. an unfinished move) is never used.
@@ -483,7 +521,7 @@ export class Controller extends Emitter {
     if (!this.vault) return false
     this.set({ busy: true, error: null })
     try {
-      const raw = await unwrapWithRecoveryWords(this.vault, words)
+      const raw = await this.unwrapWithNewestWords(words)
       if (this.readOnly) {
         // Can't save a new passphrase in a read-only build; just open the vault.
         try {
@@ -501,6 +539,22 @@ export class Controller extends Emitter {
       return false
     } finally {
       this.set({ busy: false })
+    }
+  }
+
+  /**
+   * Words can have been set up or replaced on another device since this one last synced: if they
+   * don't fit this device's vault.json, look at Google Drive's before saying so.
+   */
+  private async unwrapWithNewestWords(words: string): Promise<Uint8Array> {
+    const vault = this.vault!
+    try {
+      return await unwrapWithRecoveryWords(vault, words)
+    } catch (e) {
+      if (!(e instanceof WrongSecretError || e instanceof NoRecoveryWordsError)) throw e
+      await this.refreshVaultFromDrive()
+      if (!this.vault || this.vault === vault) throw e
+      return unwrapWithRecoveryWords(this.vault, words)
     }
   }
 
@@ -573,6 +627,140 @@ export class Controller extends Emitter {
     } finally {
       wipe(result.prfOutput)
     }
+  }
+
+  // ---------------------------------------------------------------- recovery words
+
+  get hasRecoveryWords(): boolean {
+    return !!this.vault && hasRecoveryWords(this.vault)
+  }
+
+  /**
+   * Brings this device's vault.json up to date with Google Drive's, if that is possible right
+   * now. Returns whether Drive was checked; never throws and never waits long.
+   */
+  async refreshVaultFromDrive(): Promise<boolean> {
+    if (!this.vault || !this.online || !this.auth.hasToken()) return false
+    const refresh = (async () => {
+      const file = (await findVaultFolder(this.drive))?.vaultFile
+      if (!file) return false
+      if (file.md5 && file.md5 === (await this.db.getKv<string>(KV.vaultMd5))) return true
+      const text = await (await this.drive.download(file.id)).text()
+      const adopted = await adoptRemoteVault(this.db, text, file.md5)
+      if (adopted) {
+        this.vault = parseVault(adopted)
+        this.emit()
+      }
+      return true
+    })().catch(() => false)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), VAULT_REFRESH_TIMEOUT)
+    })
+    return Promise.race([refresh, timeout]).finally(() => clearTimeout(timer))
+  }
+
+  /** Unlock screen, from a tap: signs in if needed and looks for newer recovery words. */
+  async checkDriveForWords(): Promise<void> {
+    if (!this.auth.hasToken()) await this.signIn()
+    if (this.error || !this.auth.hasToken()) return
+    this.set({ busy: true })
+    const checked = await this.refreshVaultFromDrive()
+    this.set({
+      busy: false,
+      error: checked ? null : 'Could not check Google Drive. Check your connection and try again.',
+    })
+  }
+
+  openRecoverySheet() {
+    if (!this.session || this.readOnly) return
+    this.newWords = null
+    this.recoverySheetOpen = true
+    this.emit()
+  }
+
+  closeRecoverySheet() {
+    this.newWords = null
+    this.recoverySheetOpen = false
+    this.emit()
+  }
+
+  /**
+   * Makes 24 new recovery words. Nothing is saved until saveRecoveryWords. The raw master key is
+   * needed for a moment, so the user confirms with the passphrase or a passkey (then this must
+   * run straight from a tap).
+   *
+   * `agreedToReplace` is the `ct` of the recovery wrapper the user was told will stop working, or
+   * null if they were told there are none. Google Drive is checked first; if it holds other words
+   * than those, nothing is made and the answer is 'elsewhere'.
+   */
+  async prepareRecoveryWords(
+    secret: { passphrase: string } | { passkey: true },
+    agreedToReplace: string | null,
+  ): Promise<'ready' | 'elsewhere'> {
+    const session = this.session
+    if (!this.vault || !session || this.readOnly) throw new Error('Unlock first.')
+    let raw: Uint8Array | null = null
+    try {
+      if ('passkey' in secret) raw = await this.passkeyUnwrap()
+      else {
+        try {
+          raw = await unwrapWithPassphrase(this.vault, secret.passphrase)
+        } catch (e) {
+          if (e instanceof WrongSecretError) {
+            throw new Error('Your passphrase is wrong.', { cause: e })
+          }
+          throw e
+        }
+      }
+      await this.refreshVaultFromDrive()
+      if (this.session !== session || !this.recoverySheetOpen) throw new Error('Unlock first.')
+      const made = await makeRecoveryWords(this.vault, raw, new Date())
+      if (made.replaces !== undefined && made.replaces !== agreedToReplace) return 'elsewhere'
+      if (this.session !== session || !this.recoverySheetOpen) throw new Error('Unlock first.')
+      this.newWords = made
+      this.emit()
+      return 'ready'
+    } finally {
+      wipe(raw)
+    }
+  }
+
+  /**
+   * The user has written the words down: from now on they open the diary. If another device's
+   * words arrived meanwhile, those stay, nothing is saved, and the answer is 'elsewhere'.
+   */
+  async saveRecoveryWords(): Promise<'saved' | 'elsewhere'> {
+    const made = this.newWords
+    if (!made || !this.session) throw new Error('Unlock first.')
+    try {
+      await this.saveVaultOps([
+        {
+          op: 'setRecovery',
+          wrapper: made.wrapper,
+          ...(made.replaces === undefined ? {} : { replaces: made.replaces }),
+        },
+      ])
+    } catch (e) {
+      if (!(e instanceof RecoveryWordsSetUpElsewhereError)) throw e
+      this.newWords = null
+      this.emit()
+      return 'elsewhere'
+    }
+    this.setWordsLost(false)
+    void this.sync?.sync()
+    return 'saved'
+  }
+
+  /** "OK" on "Your new recovery words don't work". */
+  dismissRecoveryWordsLost() {
+    this.setWordsLost(false)
+  }
+
+  private setWordsLost(lost: boolean) {
+    this.recoveryWordsLost = lost
+    setRecoveryWordsLost(lost)
+    this.emit()
   }
 
   // ---------------------------------------------------------------- passkey management
@@ -751,6 +939,7 @@ export class Controller extends Emitter {
         this.vault = parseVault(json)
         this.emit()
       },
+      onRecoveryWordsLost: () => this.setWordsLost(true),
     })
     const thumbJob = new ThumbnailJob({
       db: this.db,
@@ -816,6 +1005,8 @@ export class Controller extends Emitter {
 
   async lock(): Promise<void> {
     this.cancelAddPasskey()
+    this.newWords = null
+    this.recoverySheetOpen = false
     if (this.pendingRawMk) {
       wipe(this.pendingRawMk)
       this.pendingRawMk = null
@@ -1258,6 +1449,8 @@ export class Controller extends Emitter {
     await this.db.wipeAll()
     await forgetCities()
     setLocationState('unknown')
+    clearRecoveryPrefs()
+    this.recoveryWordsLost = false
     this.auth.signOut()
     this.vault = null
     this.location = null

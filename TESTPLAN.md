@@ -14,8 +14,14 @@ devices can show. Use a phone and a laptop. Tick each box.
 - [ ] Nothing appears in drive.google.com (the vault is in Drive's hidden app data folder). It
       shows under Google Drive → Settings → Manage apps → Vault Diary ("Hidden app data").
 - [ ] Passphrase shorter than 10 characters is refused; mismatched repeat is refused.
-- [ ] 24 words are shown. **Print recovery sheet** prints only the sheet (words, vault id).
-- [ ] Typing a wrong word at the confirmation step is refused; the right words create the vault.
+- [ ] After the passphrase the diary opens straight away; no words are shown.
+- [ ] Lock → **Use recovery words instead** says none were set up.
+- [ ] Write one entry: Today and Timeline show "Save your recovery words". **Later** hides it for
+      three days. **Save now** → passphrase → 24 words; **Print** prints only the sheet.
+- [ ] Settings → Recovery words shows the date. **Replace recovery words**: the new words open the
+      diary, the old ones don't.
+- [ ] Password manager (iPhone Safari): with the passphrase and the recovery words both saved, the
+      unlock screen fills in the passphrase, and nothing lands in any other box.
 - [ ] `vault.json` contains no readable diary data (check it in an encrypted backup zip).
 
 ## B. Writing
@@ -127,8 +133,7 @@ Use a real device for each row. "Add" = Settings → Passkeys → **Add passkey*
 - [ ] **Video**: 🎥 Video → ⟲ Flip switches front/back camera → record ~10 s → **Re-take** →
       record again → **Keep**. Only the kept clip is attached. iPhone: file ends in `.mp4`;
       Chrome/Android: `.webm`. Each plays on the other device.
-- [ ] **Max length**: Settings → Longest video to record → 1 minute. Record a video: it stops by
-      itself at 1:00 and says so.
+- [ ] **No length limit**: a video keeps recording past 5 minutes; the timer shows no maximum.
 - [ ] **Photo**: 📷 Photo → Take photo → Keep. "Attach files" still works for any file (and the
       camera roll on iPhone).
 - [ ] **Crash safety**: start a video, record ~10 s, then swipe the app away (iPhone) / close the

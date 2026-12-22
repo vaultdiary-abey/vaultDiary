@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { passkeySupport, type PasskeySupport } from '../../core/webauthn'
 import { passkeyWrappers } from '../../crypto/passkey'
-import { Card, ErrorNote, PassphraseInput, Spinner } from '../components'
+import { Card, ErrorNote, PassphraseInput, PassphraseUser, Spinner } from '../components'
 import { useController } from '../controllerContext'
+import { WordsFirst } from '../RecoveryWords'
 
 function formatDate(iso: string): string {
   const d = new Date(iso)
@@ -66,6 +67,7 @@ function AddPasskey() {
     return (
       <form className="stack" onSubmit={submit}>
         <p className="small">Step 1 of 3 · Confirm it's you</p>
+        <PassphraseUser />
         <PassphraseInput
           id="pk-pass"
           label="Your passphrase"
@@ -177,9 +179,19 @@ export function Passkeys() {
   const host = location.hostname
   const slots = passkeyWrappers(c.vault)
 
-  const remove = async (id: string, label: string) => {
-    if (!confirm(`Remove the passkey "${label}"? Your passphrase and recovery words still work.`))
-      return
+  /** The passkey whose removal waits for "Save your recovery words first?". */
+  const [asking, setAsking] = useState<string | null>(null)
+
+  const askRemove = (id: string, label: string) => {
+    if (!c.hasRecoveryWords) setAsking(id)
+    else if (
+      confirm(`Remove the passkey "${label}"? Your passphrase and recovery words still work.`)
+    )
+      void remove(id)
+  }
+
+  const remove = async (id: string) => {
+    setAsking(null)
     setError(null)
     try {
       await c.removePasskey(id)
@@ -193,7 +205,7 @@ export function Passkeys() {
       <h2>Passkeys</h2>
       <p className="muted small">
         Unlock with Face ID, Touch ID or your screen lock instead of typing your passphrase. Your
-        passphrase and recovery words always keep working.
+        passphrase always keeps working.
       </p>
       {slots.length > 0 ? (
         <ul className="passkey-list">
@@ -208,7 +220,7 @@ export function Passkeys() {
                 </span>
               </div>
               {!c.readOnly && (
-                <button className="ghost small danger" onClick={() => void remove(w.id, w.label)}>
+                <button className="ghost small danger" onClick={() => askRemove(w.id, w.label)}>
                   Remove
                 </button>
               )}
@@ -219,6 +231,13 @@ export function Passkeys() {
         <p className="small">No passkeys yet.</p>
       )}
       <ErrorNote message={error} onClose={() => setError(null)} />
+      {asking && (
+        <WordsFirst
+          text="Your diary has no recovery words yet. After removing it, only your passphrase can open it again."
+          onContinue={() => void remove(asking)}
+          onCancel={() => setAsking(null)}
+        />
+      )}
       {!c.readOnly &&
         (support === null ? null : support.available ? (
           <AddPasskey />

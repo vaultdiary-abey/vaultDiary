@@ -1,5 +1,5 @@
-// Pure rules behind the Today-view extras: "On this day", the evening writing nudge and the
-// backup reminder. Kept free of the DOM and of time sources so they can be tested.
+// Pure rules behind the Today-view extras: "On this day", the evening writing nudge, the backup
+// reminder and "Save your recovery words". Kept free of the DOM and of time sources so they can be tested.
 
 /** The same day and month in earlier years. Entries from 29 February show on 28 February in
  * years without a 29 February. Dates are yyyy-MM-dd. */
@@ -83,4 +83,31 @@ export function backupOverdue(opts: {
 /** Whole days since an ISO time (for "Your last backup was 41 days ago"). */
 export function daysSince(iso: string, now: Date): number {
   return Math.floor((now.getTime() - Date.parse(iso)) / (24 * 3600_000))
+}
+
+export const RECOVERY_LATER_DAYS = 3
+export const RECOVERY_REMINDER_ENTRIES = 10
+
+/**
+ * "Save your recovery words" shows from the first entry until the diary has them. "Later" hides
+ * it for 3 days, never for good; a time in the future (a clock that was wrong) doesn't hide it.
+ */
+export function showRecoveryNotice(opts: {
+  hasWords: boolean
+  entries: number
+  laterAt: string | null
+  now: Date
+}): boolean {
+  if (opts.hasWords || opts.entries < 1) return false
+  const since = opts.now.getTime() - Date.parse(opts.laterAt ?? '')
+  return !(since >= 0 && since < RECOVERY_LATER_DAYS * 24 * 3600_000)
+}
+
+/** The stronger reminder: once per device, when the diary reaches 10 entries without words. */
+export function showRecoveryReminder(opts: {
+  hasWords: boolean
+  entries: number
+  shown: boolean
+}): boolean {
+  return !opts.hasWords && !opts.shown && opts.entries >= RECOVERY_REMINDER_ENTRIES
 }

@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createDiary } from './setup.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(
@@ -89,22 +90,7 @@ await page.screenshot({ path: `${SHOTS}/b1-stream-test.png`, fullPage: true })
 console.log('Set up a vault with a video attachment')
 async function setupVault(p, name, bytes) {
   await p.goto(URL)
-  await p.getByRole('button', { name: 'Sign in with Google' }).click()
-  await p.getByRole('button', { name: 'Create new vault' }).click()
-  await p.getByRole('button', { name: 'Start' }).click()
-  await p.getByLabel('Passphrase', { exact: true }).fill(PASS)
-  await p.getByLabel('Repeat passphrase').fill(PASS)
-  await p.getByRole('button', { name: 'Continue' }).click()
-  await p.locator('.word-grid li').first().waitFor()
-  const words = (await p.locator('.word-grid li').allInnerTexts()).map((t) => t.split(/\s+/).pop())
-  await p.getByLabel('I have written down').check()
-  await p.getByRole('button', { name: 'Continue' }).click()
-  const labels = await p.locator('label[for^="cw"]').allInnerTexts()
-  for (const [i, label] of labels.entries()) {
-    await p.locator(`#cw${i}`).fill(words[Number(label.replace(/\D/g, '')) - 1])
-  }
-  await p.getByRole('button', { name: 'Create vault' }).click()
-  await p.getByRole('heading', { name: 'Today' }).waitFor()
+  await createDiary(p, PASS)
   await p.getByRole('link', { name: 'New entry', exact: true }).click()
   await p.getByLabel('Title').fill('Holiday video')
   await p.locator('input[type=file][multiple]').setInputFiles({

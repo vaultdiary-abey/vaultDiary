@@ -1,10 +1,16 @@
 import 'fake-indexeddb/auto'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { randomBytes } from '../src/crypto/bytes'
 import { importMasterKey } from '../src/crypto/container'
 import { IntegrityError } from '../src/crypto/errors'
 import { newLocalKey, openLocalKey, seal, unseal } from '../src/crypto/localSeal'
-import { extensionFor, isAppleWebKit, pickMimeType, recordingName } from '../src/media/recorder'
+import {
+  extensionFor,
+  isAppleWebKit,
+  pickMimeType,
+  recordingName,
+  startRecording,
+} from '../src/media/recorder'
 import { RecordingStore } from '../src/media/recordingStore'
 import { VaultDB } from '../src/storage/db'
 
@@ -136,5 +142,82 @@ describe('recording formats', () => {
     expect(recordingName('audio', 'audio/webm', new Date(2026, 10, 1, 9, 5, 7))).toBe(
       'Voice note 2026-11-01 09.05.07.webm',
     )
+  })
+})
+
+describe('recording length', () => {
+  /** A MediaRecorder that hands over a piece whenever the test asks. */
+  class FakeRecorder extends EventTarget {
+    static last: FakeRecorder
+    static isTypeSupported = () => true
+    state = 'inactive'
+    mimeType = 'video/webm'
+    ondataavailable: ((e: { data: Blob }) => void) | null = null
+    constructor() {
+      super()
+      FakeRecorder.last = this
+    }
+    start() {
+      this.state = 'recording'
+    }
+    stop() {
+      this.state = 'inactive'
+      this.dispatchEvent(new Event('stop'))
+    }
+    piece = (size: number) => this.ondataavailable?.({ data: new Blob([new Uint8Array(size)]) })
+  }
+
+  async function start(store: RecordingStore, mk: CryptoKey, maxMs: number | null) {
+    vi.stubGlobal('MediaRecorder', FakeRecorder)
+    const calls = { autoStop: 0, full: 0, errors: [] as string[] }
+    const active = await startRecording({
+      kind: 'video',
+      stream: {} as MediaStream,
+      store,
+      mk,
+      entry: { id: 'e'.repeat(32), date: '2026-12-22' },
+      maxMs,
+      onProgress: () => {},
+      onAutoStop: () => calls.autoStop++,
+      onStoreFull: () => calls.full++,
+      onError: (m) => calls.errors.push(m),
+    })
+    return { active, calls }
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('a video has no limit; a limit still stops a voice note', async () => {
+    const store = new RecordingStore(new VaultDB(`rec-${++n}`))
+    const mk = await mkKey()
+    const from = performance.now()
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(from)
+    const video = await start(store, mk, null)
+    const note = await start(store, mk, 60 * 60_000)
+    clock.mockReturnValue(from + 5 * 3600_000)
+    await new Promise((r) => setTimeout(r, 300))
+    expect([video.calls.autoStop, note.calls.autoStop]).toEqual([0, 1])
+    await video.active.stop()
+  })
+
+  it('stops once when a piece can not be saved, and keeps what came before', async () => {
+    const db = new VaultDB(`rec-${++n}`)
+    const store = new RecordingStore(db)
+    const mk = await mkKey()
+    const { active, calls } = await start(store, mk, null)
+    const recorder = FakeRecorder.last
+    recorder.piece(1000)
+    await vi.waitFor(async () => expect((await store.get(active.id))?.chunks).toBe(1))
+    vi.spyOn(db.recordingChunks, 'put').mockRejectedValue(new Error('QuotaExceededError'))
+    recorder.piece(1000)
+    recorder.piece(1000)
+    await vi.waitFor(() => expect(calls.full).toBe(1))
+    await active.stop()
+    expect(recorder.state).toBe('inactive')
+    expect(calls.errors).toEqual([])
+    expect((await store.assemble(mk, active.id)).size).toBe(1000)
   })
 })

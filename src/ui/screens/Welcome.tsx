@@ -62,10 +62,12 @@ export function Welcome() {
         aria-busy={loading}
         onClick={() => void c.signIn()}
       >
-        Sign in with Google
+        Get started
       </button>
       <p className="gate-wait" role="status">
-        {loading ? 'Loading Google sign-in…' : ''}
+        {loading
+          ? 'Loading Google sign-in…'
+          : "You'll sign in with Google. If you already use Vault Diary, your diary opens."}
       </p>
       <div className="gate-links">
         <a className="quiet-link" href="./recovery.html" download>

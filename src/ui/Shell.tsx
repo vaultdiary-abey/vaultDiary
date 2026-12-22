@@ -5,6 +5,8 @@ import { Banner, IconButton, Toasts, UpdateBanner } from './components'
 import { TopBarSlot } from './topBarSlot'
 import { useController } from './controllerContext'
 import { Icon, type IconName } from './icons'
+import { Logo } from './Gate'
+import { RecoveryReminder, RecoveryWordsSheet } from './RecoveryWords'
 import { href, navigate, type Route } from './router'
 import {
   getListOrder,
@@ -311,6 +313,9 @@ function useShortcuts(route: Route, wide: boolean, openHelp: () => void) {
 /** Phone: the floating "New entry" button is shown on these screens. */
 const FAB_ROUTES: Route['name'][] = ['day', 'timeline', 'insights', 'places']
 
+/** The stronger recovery-words reminder only appears here, never over writing or reading. */
+const HOME_ROUTES: Route['name'][] = ['day', 'timeline', 'insights']
+
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   const c = useController()
   const wide = useWide()
@@ -328,7 +333,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
       </a>
       <nav className="nav" aria-label="Main">
         <a className="nav-brand" href={href({ name: 'day', date: null })}>
-          <span className="brand-dot" aria-hidden="true" />
+          <Logo size={24} />
           <span className="nav-label">Vault Diary</span>
         </a>
         {!c.readOnly && (
@@ -378,7 +383,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
             <div className="topbar-slot" ref={setSlot} />
           </TopBarSlot.Provider>
           <span className="topbar-brand">
-            <span className="brand-dot" aria-hidden="true" />
+            <Logo size={20} />
             Vault Diary
           </span>
           <div className="topbar-status">
@@ -412,6 +417,8 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
         </main>
       </div>
       <Toasts />
+      {c.recoverySheetOpen && <RecoveryWordsSheet />}
+      {HOME_ROUTES.includes(route.name) && <RecoveryReminder />}
       {help && <ShortcutSheet onClose={() => setHelp(false)} />}
     </div>
   )

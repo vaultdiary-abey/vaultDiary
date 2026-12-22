@@ -1,12 +1,14 @@
 import { createPortal } from 'react-dom'
 import { useController } from '../controllerContext'
+import { Logo } from '../Gate'
 
 export function RecoverySheet({ words }: { words: string[] }) {
   const c = useController()
   // Rendered outside #root so print CSS can hide the whole app and show only this sheet.
   return createPortal(
     <div className="recovery-sheet" aria-hidden="true">
-      <h1>Vault Diary — recovery sheet</h1>
+      <Logo size={44} />
+      <h1>Vault Diary recovery sheet</h1>
       <p>
         These 24 words unlock your diary if you forget your passphrase. Anyone who has them and a
         copy of your encrypted diary can read it. Keep this sheet somewhere safe and private.
@@ -26,7 +28,7 @@ export function RecoverySheet({ words }: { words: string[] }) {
       </table>
       <dl>
         <dt>Vault id</dt>
-        <dd>{c.pendingSetup?.vault.vaultId ?? c.vault?.vaultId}</dd>
+        <dd>{c.vault?.vaultId}</dd>
         <dt>Created</dt>
         <dd>{new Date().toLocaleDateString()}</dd>
         {c.account?.email && (

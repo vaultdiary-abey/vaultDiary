@@ -1,5 +1,5 @@
 // In-app recording with MediaRecorder: picks a format the browser can record, saves every
-// timeslice to the encrypted RecordingStore as it goes, and enforces a maximum length.
+// timeslice to the encrypted RecordingStore as it goes, and can stop at a maximum length.
 import type { RecordingStore, RecordingWriter } from './recordingStore'
 
 export type RecordKind = 'audio' | 'video'
@@ -104,9 +104,12 @@ export async function startRecording(options: {
   store: RecordingStore
   mk: CryptoKey
   entry: { id: string; date: string }
-  maxMs: number
+  /** null: no limit. */
+  maxMs: number | null
   onProgress: (elapsedMs: number, bytes: number) => void
   onAutoStop: () => void
+  /** A part couldn't be saved (out of space): recording has stopped, the parts before it are kept. */
+  onStoreFull: () => void
   onError: (message: string) => void
 }): Promise<ActiveRecording> {
   const { kind, stream, store } = options
@@ -129,15 +132,16 @@ export async function startRecording(options: {
 
   const ticker = setInterval(() => {
     options.onProgress(elapsed(), bytes)
-    if (elapsed() >= options.maxMs && !stopping) {
+    if (options.maxMs !== null && elapsed() >= options.maxMs && !stopping) {
       void active.stop()
       options.onAutoStop()
     }
   }, 250)
 
   const pending: Promise<void>[] = []
+  let full = false
   recorder.ondataavailable = (e) => {
-    if (!e.data || e.data.size === 0) return
+    if (!e.data || e.data.size === 0 || full) return
     const ms = elapsed()
     bytes += e.data.size
     const p = (async () => {
@@ -148,7 +152,13 @@ export async function startRecording(options: {
         entryDate: options.entry.date,
       })
       await writer.append(new Uint8Array(await e.data.arrayBuffer()), ms)
-    })().catch((err: Error) => options.onError(`Could not save the recording: ${err.message}`))
+    })().catch(() => {
+      if (full) return
+      full = true
+      // Not awaited: stopping waits for this very part.
+      void active.stop()
+      options.onStoreFull()
+    })
     pending.push(p)
   }
   recorder.onerror = (e) =>
@@ -180,7 +190,9 @@ export async function startRecording(options: {
           })
         }
         await Promise.all(pending)
-        await writer?.flushed()
+        await writer?.flushed().catch((err: Error) => {
+          if (!full) throw err // already reported: what was saved before it is kept
+        })
         options.onProgress(elapsed(), bytes)
       })()
       return stopping

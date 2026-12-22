@@ -18,6 +18,14 @@ function write(key: string, value: string): void {
   }
 }
 
+function remove(key: string): void {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // ignore
+  }
+}
+
 export const AUTO_LOCK_CHOICES = [1, 5, 10, 15, 30, 60] as const
 
 export function getAutoLockMinutes(): number {
@@ -79,17 +87,47 @@ export function setDots(on: boolean): void {
   applyTheme()
 }
 
-/** Longest video the app records, so clips don't fill Google Drive. Voice notes: AUDIO_MAX_MINUTES. */
-export const MAX_VIDEO_CHOICES = [1, 2, 5, 10, 15, 30] as const
+/** Longest voice note. Videos have no limit. */
 export const AUDIO_MAX_MINUTES = 60
 
-export function getMaxVideoMinutes(): number {
-  const n = Number(read('vd.maxVideoMinutes'))
-  return MAX_VIDEO_CHOICES.includes(n as (typeof MAX_VIDEO_CHOICES)[number]) ? n : 5
+/** Forgets choices that no longer exist (the longest-video setting). */
+export function dropOldPrefs(): void {
+  remove('vd.maxVideoMinutes')
 }
 
-export function setMaxVideoMinutes(minutes: number): void {
-  write('vd.maxVideoMinutes', String(minutes))
+/** When "Later" was last tapped on "Save your recovery words" (ISO time), or null. */
+export function getRecoveryWordsLaterAt(): string | null {
+  return read('vd.recoveryWordsLaterAt')
+}
+
+export function setRecoveryWordsLaterAt(at: string): void {
+  write('vd.recoveryWordsLaterAt', at)
+}
+
+/** The one stronger reminder to save recovery words (at 10 entries) has been shown. */
+export function getRecoveryReminderShown(): boolean {
+  return read('vd.recoveryReminderShown') === 'yes'
+}
+
+export function setRecoveryReminderShown(): void {
+  write('vd.recoveryReminderShown', 'yes')
+}
+
+/** Recovery words made here lost to ones another device had set up; kept until seen. */
+export function getRecoveryWordsLost(): boolean {
+  return read('vd.recoveryWordsLost') === 'yes'
+}
+
+export function setRecoveryWordsLost(lost: boolean): void {
+  if (lost) write('vd.recoveryWordsLost', 'yes')
+  else remove('vd.recoveryWordsLost')
+}
+
+/** The diary was removed from this device: its reminders start afresh. */
+export function clearRecoveryPrefs(): void {
+  remove('vd.recoveryWordsLaterAt')
+  remove('vd.recoveryReminderShown')
+  remove('vd.recoveryWordsLost')
 }
 
 /** Evening writing nudge: "HH:MM" (24 h) after which the Today view nudges, or "off". */

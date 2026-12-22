@@ -39,21 +39,22 @@
         <a class="brand" href="/"
           ><svg
             class="mark"
-            viewBox="0 0 32 32"
+            viewBox="0 0 100 100"
             width="30"
             height="30"
             aria-hidden="true"
             focusable="false"
           >
-            <rect class="mark-bg" width="32" height="32" rx="9" />
-            <g transform="rotate(-12 16 17)">
-              <path
-                class="mark-leaf"
-                d="M16 4.5C21.5 8.6 25.5 13 25.5 18.2C25.5 22.9 22 25.9 18.7 25.4C17.5 25.2 16.6 24.4 16 23.4C15.4 24.4 14.5 25.2 13.3 25.4C10 25.9 6.5 22.9 6.5 18.2C6.5 13 10.5 8.6 16 4.5Z"
-              />
-              <circle class="mark-hole" cx="16" cy="15.2" r="2.4" />
-              <path class="mark-hole" d="M14.9 16.4h2.2l.9 4.3h-4z" />
-              <path class="mark-vein" d="M16 23.4V27.6" />
+            <rect class="mark-bg" width="100" height="100" rx="22.4" />
+            <g transform="translate(50 50) rotate(-35) scale(0.92) translate(-51 -49)">
+              <g class="mark-key">
+                <path d="M50 8C69 20 71 41 50 54 29 41 31 20 50 8Z" />
+                <rect x="46.75" y="51" width="6.5" height="39" rx="3.25" />
+                <rect x="52" y="71" width="10" height="5.5" rx="1.6" />
+                <rect x="52" y="80.5" width="6.5" height="5.5" rx="1.6" />
+              </g>
+              <path class="mark-vein" d="M50 17V55" />
+              <path class="mark-vein mark-vein-side" d="M50 31 57.5 25.5M50 41 43 35.5" />
             </g></svg
           ><span class="brand-name">Vault Diary</span></a
         >
@@ -128,9 +129,9 @@
                     words as soon as you can.
                   </p>
                   <p>
-                    <strong>If you have lost both your passphrase and your recovery words</strong>,
-                    the diary cannot be opened by anyone. We are sorry: this is the trade-off of
-                    end-to-end encryption, and there is no way around it.
+                    <strong>If you have no recovery words</strong>, because you never saved them or
+                    have lost them too, the diary cannot be opened by anyone. We are sorry: this is
+                    the trade-off of end-to-end encryption, and there is no way around it.
                   </p>
                 </div>
               </details>
@@ -138,16 +139,28 @@
                 <summary>What are the recovery words, and where are mine?</summary>
                 <div class="answer">
                   <p>
-                    When you create your diary, the app shows 24 words once, and asks you to confirm
-                    three of them before the diary is made. They are a second key to your diary. You
-                    can save or print a recovery sheet at that moment. The app never stores the
-                    words and never copies them to the clipboard, so it can't show them to you again
-                    later.
+                    They are 24 words that open your diary if you ever forget your passphrase.
+                    Without them, a forgotten passphrase means it can't be opened.
                   </p>
                   <p>
-                    Keep them on paper, somewhere safe and separate from your devices. Anyone who
-                    has them can open your diary. They work in both the iPhone app and the web app,
-                    and in the offline recovery tool.
+                    <strong>If you haven't saved them yet</strong>, the app reminds you. Choose
+                    <strong>Save now</strong>, or go to Settings and open
+                    <strong>Recovery words</strong>. Write the words on paper, in order, or print
+                    them.
+                  </p>
+                  <p>
+                    <strong>If your app showed them when you made the diary</strong>, those words
+                    still work. You don't need new ones.
+                  </p>
+                  <p>
+                    <strong>If you lost them</strong>, make new ones in Settings while you still
+                    know your passphrase. The old words then stop working. The app shows words only
+                    once and never stores them, so it can't show you the old ones again.
+                  </p>
+                  <p>
+                    Keep them somewhere safe and separate from your devices, and not in email or
+                    cloud storage. Anyone who has them can open your diary. They work in both the
+                    iPhone app and the web app, and in the offline recovery tool.
                   </p>
                 </div>
               </details>
@@ -335,21 +348,22 @@
           <a class="brand" href="/"
             ><svg
               class="mark"
-              viewBox="0 0 32 32"
+              viewBox="0 0 100 100"
               width="30"
               height="30"
               aria-hidden="true"
               focusable="false"
             >
-              <rect class="mark-bg" width="32" height="32" rx="9" />
-              <g transform="rotate(-12 16 17)">
-                <path
-                  class="mark-leaf"
-                  d="M16 4.5C21.5 8.6 25.5 13 25.5 18.2C25.5 22.9 22 25.9 18.7 25.4C17.5 25.2 16.6 24.4 16 23.4C15.4 24.4 14.5 25.2 13.3 25.4C10 25.9 6.5 22.9 6.5 18.2C6.5 13 10.5 8.6 16 4.5Z"
-                />
-                <circle class="mark-hole" cx="16" cy="15.2" r="2.4" />
-                <path class="mark-hole" d="M14.9 16.4h2.2l.9 4.3h-4z" />
-                <path class="mark-vein" d="M16 23.4V27.6" />
+              <rect class="mark-bg" width="100" height="100" rx="22.4" />
+              <g transform="translate(50 50) rotate(-35) scale(0.92) translate(-51 -49)">
+                <g class="mark-key">
+                  <path d="M50 8C69 20 71 41 50 54 29 41 31 20 50 8Z" />
+                  <rect x="46.75" y="51" width="6.5" height="39" rx="3.25" />
+                  <rect x="52" y="71" width="10" height="5.5" rx="1.6" />
+                  <rect x="52" y="80.5" width="6.5" height="5.5" rx="1.6" />
+                </g>
+                <path class="mark-vein" d="M50 17V55" />
+                <path class="mark-vein mark-vein-side" d="M50 31 57.5 25.5M50 41 43 35.5" />
               </g></svg
             ><span>Vault Diary</span></a
           >

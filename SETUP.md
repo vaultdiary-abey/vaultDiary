@@ -205,13 +205,13 @@ move:
 
 ## 9. First use
 
-1. Open `https://YOUR-FIREBASE-ID.web.app` on your phone or laptop → **Sign in with Google** →
+1. Open `https://YOUR-FIREBASE-ID.web.app` on your phone or laptop → **Get started**, sign in with Google →
    allow access to "its own configuration data in your Google Drive".
 2. The app creates its `VaultDiary` folder in Drive's hidden app data folder. It doesn't show in
    drive.google.com; to delete it: Google Drive → Settings → Manage apps → Vault Diary → Options →
    Delete hidden app data.
-3. Choose a passphrase. Write down the 24 recovery words (or **Print recovery sheet**), then type
-   three of them to confirm.
+3. Choose a passphrase. Then save your recovery words: **Settings → Recovery words**, write down
+   the 24 words (or print them). Without them, a forgotten passphrase can't be undone.
 4. Install it: on Android/Chrome use **Install app**; on iPhone, Safari → Share → **Add to Home
    Screen**; on desktop Chrome/Edge, the install icon in the address bar.
 5. Download `recovery.html` from **Settings → Backup and recovery** and keep it with your recovery
